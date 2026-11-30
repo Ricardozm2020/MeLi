@@ -19,78 +19,79 @@ text{font-family:Inter,"Noto Sans CJK SC",sans-serif;fill:var(--ink)}
 
 <!-- desktop -->
 <rect class="box" x="60" y="40" width="840" height="100" rx="14"/>
-<text class="h" x="90" y="78">桌面端 · Tauri 2</text>
-<text class="s" x="90" y="106">React + TypeScript 界面：对话、上下文审批、记忆、外发记录</text>
-<text class="s" x="90" y="126">Rust 层：系统钥匙串、端到端加密、拉起本地核心</text>
+<text class="h" x="90" y="78" data-en="Desktop · Tauri 2">桌面端 · Tauri 2</text>
+<text class="s" x="90" y="106" data-en="React + TypeScript UI: chat, context approval, memory, disclosures">React + TypeScript 界面：对话、上下文审批、记忆、外发记录</text>
+<text class="s" x="90" y="126" data-en="Rust layer: OS keychain, end-to-end encryption, launches the local core">Rust 层：系统钥匙串、端到端加密、拉起本地核心</text>
 
 <path class="ar" d="M480 140 L480 214" marker-end="url(#m)" marker-start="url(#m)"/>
-<text class="lbl" x="494" y="184">HTTP / WebSocket · 仅本机</text>
+<text class="lbl" x="494" y="184" data-en="HTTP / WebSocket · localhost only">HTTP / WebSocket · 仅本机</text>
 
 <!-- core -->
 <rect x="60" y="220" width="840" height="330" rx="16" fill="var(--core)" stroke="var(--accent)" stroke-width="2"/>
-<text class="h" x="90" y="254">MeLi 核心 · Python + FastAPI</text>
-<text class="s" x="350" y="254">默认只监听 127.0.0.1</text>
+<text class="h" x="90" y="254" data-en="MeLi core · Python + FastAPI">MeLi 核心 · Python + FastAPI</text>
+<text class="s" x="350" y="254" data-en="Listens on 127.0.0.1 only">默认只监听 127.0.0.1</text>
 
 <rect class="box" x="90" y="272" width="780" height="58" rx="10"/>
-<text class="h" x="110" y="307" style="font-size:15px">Agent 运行时</text>
-<text class="s" x="230" y="307">nanobot 适配层：工具、技能、定时任务、模型接入</text>
+<text class="h" x="110" y="307" style="font-size:15px" data-en="Agent runtime">Agent 运行时</text>
+<text class="s" x="230" y="307" data-en="nanobot adapter: tools, skills, scheduled tasks, model access">nanobot 适配层：工具、技能、定时任务、模型接入</text>
 
 <rect class="box" x="90" y="350" width="180" height="100" rx="10"/>
-<text class="h" x="110" y="382" style="font-size:15px">通讯</text>
-<text class="s" x="110" y="408">人和 Agent 统一消息模型</text>
-<text class="s" x="110" y="428">Transport 抽象</text>
+<text class="h" x="110" y="382" style="font-size:15px" data-en="Messaging">通讯</text>
+<text class="s" x="110" y="408" data-en="Humans and agents">人和 Agent 统一消息模型</text>
+<text class="s" x="110" y="428" data-en="Pluggable transport">Transport 抽象</text>
 
 <rect class="box" x="290" y="350" width="180" height="100" rx="10"/>
-<text class="h" x="310" y="382" style="font-size:15px">个人记忆</text>
-<text class="s" x="310" y="408">可查看、可修改、可删除</text>
-<text class="s" x="310" y="428">每条记忆保留来源</text>
+<text class="h" x="310" y="382" style="font-size:15px" data-en="Personal memory">个人记忆</text>
+<text class="s" x="310" y="408" data-en="View, edit, delete">可查看、可修改、可删除</text>
+<text class="s" x="310" y="428" data-en="With provenance">每条记忆保留来源</text>
 
 <rect class="acc" x="490" y="350" width="180" height="100" rx="10"/>
-<text class="h" x="510" y="382" style="font-size:15px;fill:var(--accent)">上下文网关</text>
-<text class="s" x="510" y="408">四级敏感度、最小上下文</text>
-<text class="s" x="510" y="428">审批与审计日志</text>
+<text class="h" x="510" y="382" style="font-size:15px;fill:var(--accent)" data-en="Context gateway">上下文网关</text>
+<text class="s" x="510" y="408" data-en="4 sensitivity levels">四级敏感度、最小上下文</text>
+<text class="s" x="510" y="428" data-en="Approval + audit log">审批与审计日志</text>
 
 <rect class="box" x="690" y="350" width="180" height="100" rx="10"/>
-<text class="h" x="710" y="382" style="font-size:15px">委派</text>
-<text class="s" x="710" y="408">外部 Agent 接口</text>
-<text class="s" x="710" y="428">未批准不发送</text>
+<text class="h" x="710" y="382" style="font-size:15px" data-en="Delegation">委派</text>
+<text class="s" x="710" y="408" data-en="To external agents">外部 Agent 接口</text>
+<text class="s" x="710" y="428" data-en="Sent only if approved">未批准不发送</text>
 
 <path class="ar" d="M271 400 L288 400" marker-end="url(#m)"/>
 <path class="ar" d="M471 400 L488 400" marker-end="url(#m)"/>
 <path class="ar" d="M671 400 L688 400" marker-end="url(#m)"/>
 
 <rect class="box plan" x="290" y="470" width="580" height="54" rx="10"/>
-<text class="h" x="310" y="503" style="font-size:15px">本地存储</text>
-<text class="s" x="400" y="503">SQLite，静态加密（规划中）</text>
+<text class="h" x="310" y="503" style="font-size:15px" data-en="Local storage">本地存储</text>
+<text class="s" x="420" y="503" data-en="SQLite, encrypted at rest (planned)">SQLite，静态加密（规划中）</text>
 
 <!-- right column -->
 <rect class="box" x="985" y="272" width="255" height="58" rx="10"/>
-<text class="h" x="1005" y="298" style="font-size:15px">模型</text>
-<text class="s" x="1005" y="318">DeepSeek · Qwen · 本地 · 云端</text>
+<text class="h" x="1005" y="298" style="font-size:15px" data-en="Models">模型</text>
+<text class="s" x="1005" y="318" data-en="Any cloud or local model">DeepSeek · Qwen · 本地 · 云端</text>
 <path class="ar" d="M871 301 L981 301" marker-end="url(#m)"/>
 
 <rect class="box" x="985" y="350" width="255" height="100" rx="10"/>
-<text class="h" x="1005" y="382" style="font-size:15px">外部 Agent</text>
+<text class="h" x="1005" y="382" style="font-size:15px" data-en="External agents">外部 Agent</text>
 <text class="s" x="1005" y="408">Claude Code · Codex</text>
-<text class="s" x="1005" y="428">通过 ACP 对接（规划中）</text>
+<text class="s" x="1005" y="428" data-en="via ACP (planned)">通过 ACP 对接（规划中）</text>
 <path class="ar" d="M871 400 L981 400" marker-end="url(#m)"/>
-<text class="lbl" x="912" y="390" style="font-size:12px">最小上下文</text>
+<text class="lbl" x="912" y="390" style="font-size:12px" data-en="minimal">最小上下文</text>
 
 <!-- bottom row -->
 <path class="ar plan" d="M180 451 L180 586" marker-end="url(#m)" marker-start="url(#m)"/>
 <rect class="box plan" x="60" y="590" width="400" height="80" rx="12"/>
-<text class="h" x="84" y="624" style="font-size:15px">Matrix 服务器</text>
-<text class="s" x="84" y="650">可自托管 · 端到端加密（规划中）</text>
+<text class="h" x="84" y="624" style="font-size:15px" data-en="Matrix server">Matrix 服务器</text>
+<text class="s" x="84" y="650" data-en="Self-hostable · E2EE (planned)">可自托管 · 端到端加密（规划中）</text>
 
 <path class="ar plan" d="M462 630 L516 630" marker-end="url(#m)" marker-start="url(#m)"/>
 <rect class="box plan" x="520" y="590" width="380" height="80" rx="12"/>
-<text class="h" x="544" y="624" style="font-size:15px">朋友和其他 Agent</text>
-<text class="s" x="544" y="650">在同一个房间里协作</text>
+<text class="h" x="544" y="624" style="font-size:15px" data-en="Friends and other agents">朋友和其他 Agent</text>
+<text class="s" x="544" y="650" data-en="Collaborate in the same rooms">在同一个房间里协作</text>
 
 <!-- legend -->
-<rect class="box" x="960" y="600" width="44" height="22" rx="5"/><text class="s" x="1016" y="616">已有骨架</text>
-<rect class="box plan" x="960" y="636" width="44" height="22" rx="5"/><text class="s" x="1016" y="652">规划中</text>
-<rect class="acc" x="1100" y="600" width="44" height="22" rx="5"/><text class="s" x="1156" y="616">核心差异</text>
+<rect class="box" x="960" y="600" width="44" height="22" rx="5"/><text class="s" x="1016" y="616" data-en="Built">已有骨架</text>
+<rect class="box plan" x="960" y="636" width="44" height="22" rx="5"/><text class="s" x="1016" y="652" data-en="Planned">规划中</text>
+<rect class="acc" x="1100" y="600" width="44" height="22" rx="5"/><text class="s" x="1156" y="616" data-en="Key difference">核心差异</text>
 </svg>
-<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')||'light'</script>
+<script>const q=new URLSearchParams(location.search);if(q.get('lang')==='en'){document.documentElement.lang='en';document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset.en)}
+document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')||'light'</script>
 </body></html>

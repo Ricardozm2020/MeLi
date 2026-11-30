@@ -1,135 +1,135 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
-  <img alt="MeLi：数据在你手里、真正记得你的个人 Agent" src="docs/images/banner-light.png">
+  <img alt="MeLi: your data stays yours, your agent remembers you" src="docs/images/banner-light.png">
 </picture>
 
 <div align="center">
   <p>
-    <strong>简体中文</strong> · <a href="README.en.md">English</a>
+    <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
   </p>
   <p>
     <a href="https://github.com/Ricardozm2020/MeLi/actions/workflows/ci.yml"><img src="https://github.com/Ricardozm2020/MeLi/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0"></a>
     <img src="https://img.shields.io/badge/python-%3E%3D3.11-3776AB?logo=python&logoColor=white" alt="Python 3.11+">
     <img src="https://img.shields.io/badge/desktop-Tauri%202-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2">
-    <img src="https://img.shields.io/badge/status-early%20preview-orange" alt="早期预览">
+    <img src="https://img.shields.io/badge/status-early%20preview-orange" alt="Early preview">
   </p>
 </div>
 
 # MeLi
 
-**MeLi** 是一个开源、本地优先的个人 Agent。它持有你的数据和记忆，在把任务交给 Claude Code、Codex 等其他 Agent 时，**只给完成任务所需的最小上下文**；它有自己的端到端加密通讯，**人和 Agent 在同一个房间里协作**。
+**MeLi** is an open-source, local-first personal AI agent. It holds your data and memory, and when it hands work to other agents such as Claude Code or Codex, it **shares only the minimal context the task needs**. It comes with its own end-to-end encrypted messaging, where **humans and agents collaborate in the same rooms**.
 
-通用 Agent 能力（工具、技能、定时任务、模型接入）基于 [nanobot](https://github.com/HKUDS/nanobot)，MeLi 专注做好隐私、记忆和通讯这三件事。
+General agent capabilities (tools, skills, scheduled tasks, model access) come from [nanobot](https://github.com/HKUDS/nanobot). MeLi focuses on doing three things well: privacy, memory and messaging.
 
 > [!NOTE]
-> MeLi 处于早期阶段：核心骨架和界面原型已完成，还不能日常使用。欢迎 Star 关注进展，或在 Issue 里讨论想法。
+> MeLi is at an early stage. The core skeleton and a UI prototype are in place, but it is not ready for daily use yet. Star the repo to follow along, or open an issue to share ideas.
 
-## 💡 为什么是 MeLi
+## 💡 Why MeLi
 
-- 🛡️ **上下文网关**：每条数据和记忆都有敏感级别（公开 / 个人 / 敏感 / 机密）。委派任务时，MeLi 只打包必要的上下文；敏感内容要你批准，机密内容永不离开本机，每次外发都写入审计日志。
-- 🧠 **可控的个人记忆**：MeLi 记住的每一件事都能查看、修改、删除，并说明来源，回答得了"你为什么这么认为"。
-- 💬 **自带加密通讯**：基于 [Matrix](https://matrix.org) 协议，可以自托管。你、你的 MeLi、Claude Code 这类 Agent、你的朋友，都是同一个通讯系统里的平等成员。
-- 🖥️ **本地优先的桌面端**：Tauri 2 应用，核心作为本地进程运行，默认只监听本机。
-- 🇨🇳 **中文优先**：界面和文档以中文为主，支持 DeepSeek、Qwen 和本地模型。
+- 🛡️ **Context gateway**: every piece of data and memory has a sensitivity level (public, personal, sensitive, secret). When delegating, MeLi packages only what the task needs. Sensitive items wait for your approval, secrets never leave your machine, and every disclosure is written to an audit log.
+- 🧠 **Inspectable memory**: everything MeLi remembers can be viewed, edited and deleted, together with where it came from, so it can always answer "why do you think that?".
+- 💬 **Built-in encrypted messaging**: built on the [Matrix](https://matrix.org) protocol and self-hostable. You, your MeLi, agents like Claude Code, and your friends are equal members of one messaging system.
+- 🖥️ **Local-first desktop app**: a Tauri 2 app. The core runs as a local process and only listens on localhost by default.
+- 🌍 **Any model, any language**: use OpenAI, Anthropic, DeepSeek, Qwen or local models through nanobot. The UI ships in English and Chinese.
 
-## 🖼️ 界面预览
+## 🖼️ Preview
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-dark.png">
-    <img src="docs/images/app-light.png" alt="MeLi 桌面端：开发房间里，MeLi 把任务交给 Claude Code 前请求批准上下文" width="900">
+    <img src="docs/images/app-light.png" alt="MeLi desktop: before handing a task to Claude Code, MeLi asks you to approve the context it will share" width="900">
   </picture>
 </p>
-<p align="center"><sub>界面原型，使用示例数据。你在房间里让 MeLi 把开发任务交给 Claude Code，MeLi 列出将要共享、需要批准和永不外发的上下文，右侧是它记得的内容和最近的外发记录。</sub></p>
+<p align="center"><sub>UI prototype with sample data. In a project room you ask MeLi to hand a task to Claude Code. MeLi lists what it will share, what needs your approval and what never leaves; on the right are its memories and recent disclosures.</sub></p>
 
-## 🛡️ 上下文网关如何工作
+## 🛡️ How the context gateway works
 
 ```mermaid
 sequenceDiagram
   autonumber
-  actor You as 你
+  actor You
   participant M as MeLi
-  participant G as 上下文网关
+  participant G as Context gateway
   participant C as Claude Code
 
-  You->>M: 让 Claude Code 给记忆模块加导出接口
-  M->>G: 任务 + 候选上下文（记忆、项目、对话）
-  G-->>M: 共享：公开和个人<br/>待批准：敏感<br/>拦截：机密
-  M->>You: 请求批准敏感项
-  You->>M: 批准
-  M->>C: 任务 + 最小上下文包
-  G->>G: 写入审计日志（给了谁、给了什么、为什么）
-  C-->>M: 结果
-  M-->>You: 汇报结果
+  You->>M: Ask Claude Code to add a memory export endpoint
+  M->>G: Task + candidate context (memory, project, chat)
+  G-->>M: Share: public and personal<br/>Pending: sensitive<br/>Blocked: secret
+  M->>You: Ask to approve the sensitive item
+  You->>M: Approve
+  M->>C: Task + minimal context package
+  G->>G: Write audit log (who, what, why)
+  C-->>M: Result
+  M-->>You: Report back
 ```
 
-| | 通用个人 Agent 的常见做法 | MeLi |
+| | Typical personal agent | MeLi |
 |---|---|---|
-| 给其他 Agent 的上下文 | 整段对话或整个文件夹 | 按任务和敏感级别筛选的最小上下文包 |
-| 敏感数据 | 依赖提示词约束 | 策略执行：敏感需批准，机密不出本机 |
-| 外发记录 | 通常没有 | 每次外发都有审计日志 |
-| 记忆 | 不透明的向量库 | 可查看、可修改、可删除，并保留来源 |
-| 通讯 | 接入外部聊天软件 | 自带端到端加密通讯，也可以接外部渠道 |
+| Context given to other agents | The whole chat or a whole folder | A minimal package, filtered by task and sensitivity |
+| Sensitive data | Guarded by prompt instructions | Enforced by policy: sensitive needs approval, secrets never leave |
+| Record of what was shared | Usually none | An audit log entry for every disclosure |
+| Memory | An opaque vector store | Viewable, editable, deletable, with provenance |
+| Messaging | Bridges to third-party chat apps | Its own E2EE messaging, with bridges as an option |
 
-## 🏗️ 架构
+## 🏗️ Architecture
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-    <img src="docs/images/architecture-light.png" alt="MeLi 架构：桌面端、Python 核心（运行时、通讯、记忆、上下文网关、委派）、模型、外部 Agent、Matrix" width="900">
+    <img src="docs/images/architecture-light.png" alt="MeLi architecture: desktop app, Python core (runtime, messaging, memory, context gateway, delegation), models, external agents, Matrix" width="900">
   </picture>
 </p>
 
-详见 [架构说明](docs/architecture.md) 和 [产品定位](docs/positioning.md)。
+Read more in [docs/architecture.md](docs/architecture.md) and [docs/positioning.md](docs/positioning.md).
 
-## 🗺️ 路线图
+## 🗺️ Roadmap
 
-- [x] 核心骨架：上下文网关、记忆、消息模型、委派接口、nanobot 适配层
-- [x] 桌面端界面原型
-- [ ] 记忆持久化：本地 SQLite，静态加密
-- [ ] 审计日志持久化与浏览界面
-- [ ] Matrix 通讯（端到端加密）
-- [ ] 通过 ACP 委派 Claude Code 和 Codex
-- [ ] 桌面端自动拉起本地核心
-- [ ] 手机端
+- [x] Core skeleton: context gateway, memory, message model, delegation interface, nanobot adapter
+- [x] Desktop UI prototype (English and Chinese)
+- [ ] Persistent memory: local SQLite, encrypted at rest
+- [ ] Persistent audit log and an audit browser
+- [ ] Matrix messaging (end-to-end encrypted)
+- [ ] Delegation to Claude Code and Codex over ACP
+- [ ] Desktop app launches the local core
+- [ ] Mobile
 
-## 🚀 本地运行
+## 🚀 Run locally
 
-需要 [uv](https://docs.astral.sh/uv/)、Node.js 22+ 和 pnpm；桌面端还需要 [Rust 和 Tauri 依赖](https://tauri.app/start/prerequisites/)。
+Requires [uv](https://docs.astral.sh/uv/), Node.js 22+ and pnpm. The desktop app also needs [Rust and the Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```bash
 git clone https://github.com/Ricardozm2020/MeLi.git
 cd MeLi
 
-# 核心
+# Core
 cd core
-uv sync                    # 加 --extra nanobot 安装 Agent 运行时
+uv sync                    # add --extra nanobot for the agent runtime
 uv run pytest
-uv run meli                # API 文档：http://127.0.0.1:8765/docs
+uv run meli                # API docs at http://127.0.0.1:8765/docs
 
-# 桌面端（另开一个终端）
+# Desktop (in another terminal)
 cd apps/desktop
 pnpm install
 pnpm tauri dev
 ```
 
-## 📁 目录
+## 📁 Layout
 
-| 目录 | 内容 |
+| Path | What's inside |
 |---|---|
-| [`core/`](core) | Python + FastAPI 核心 |
-| [`apps/desktop/`](apps/desktop) | 桌面端（Tauri 2 + React/TypeScript） |
-| [`docs/`](docs) | 定位、架构，以及 README 配图的源文件（`docs/design/`） |
+| [`core/`](core) | Python + FastAPI core |
+| [`apps/desktop/`](apps/desktop) | Desktop app (Tauri 2 + React/TypeScript) |
+| [`docs/`](docs) | Positioning, architecture, and the sources of the README images (`docs/design/`) |
 
-## 🤝 参与贡献
+## 🤝 Contributing
 
-项目刚起步，非常欢迎在 Issue 里讨论想法和需求。提交代码前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+MeLi has just started, and ideas and use cases are very welcome in Issues. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before sending code.
 
-## 🙏 致谢
+## 🙏 Acknowledgements
 
-MeLi 站在这些项目的肩膀上：[nanobot](https://github.com/HKUDS/nanobot)（Agent 运行时）、[Hermes Agent](https://github.com/NousResearch/hermes-agent)（技能与学习机制的设计参考）、[Matrix](https://matrix.org)（通讯协议）、[Tauri](https://tauri.app)（桌面端）。
+MeLi stands on the shoulders of [nanobot](https://github.com/HKUDS/nanobot) (agent runtime), [Hermes Agent](https://github.com/NousResearch/hermes-agent) (design reference for skills and learning), [Matrix](https://matrix.org) (messaging protocol) and [Tauri](https://tauri.app) (desktop app).
 
-## 📄 许可证
+## 📄 License
 
 [Apache-2.0](LICENSE)

@@ -1,30 +1,32 @@
-# MeLi 产品定位
+# Positioning
 
-**一句话**：数据在你手里、真正记得你的中文个人 Agent。
+[简体中文](zh-CN/positioning.md)
 
-MeLi 不从零重写通用 Agent 能力（工具调用、技能、定时任务、模型接入），这些直接基于 [nanobot](https://github.com/HKUDS/nanobot)，并参考 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 的技能和自我学习设计。MeLi 只在三件事上做到最好：
+**In one line**: a personal AI agent that keeps your data in your hands and actually remembers you.
 
-## 1. 隐私与按需上下文（上下文网关）
+MeLi does not rebuild general agent capabilities (tool use, skills, scheduled tasks, model access). Those come from [nanobot](https://github.com/HKUDS/nanobot), with [Hermes Agent](https://github.com/NousResearch/hermes-agent) as a design reference for skills and learning. MeLi aims to be the best at three things.
 
-真实场景里，个人 Agent 经常要把任务交给别的 Agent，比如让 Claude Code 或 Codex 写代码。MeLi 是你所有数据和记忆的唯一持有者，它决定"这次给对方哪些上下文"：
+## 1. Privacy and on-demand context (the context gateway)
 
-- 每条数据和记忆都有敏感级别：公开 / 个人 / 敏感 / 机密
-- 委派任务时只打包完成任务所需的最小上下文；敏感级需要你批准；机密级永远不出本机
-- 每次外发都记入审计日志：给了谁、给了什么、为什么
+In real life a personal agent often hands work to other agents, for example asking Claude Code or Codex to write code. MeLi is the only holder of your data and memory, and it decides what the other agent gets to see:
 
-## 2. 可控的个人记忆
+- Every piece of data and memory has a sensitivity level: public, personal, sensitive, secret
+- A delegated task gets only the minimal context it needs; sensitive items need your approval; secrets never leave your machine
+- Every disclosure is written to an audit log: who received what, and why
 
-记忆不是黑箱向量库。每条记忆都能查看、修改、删除，并保留来源（为什么 MeLi 这么认为）。
+## 2. Memory you control
 
-## 3. 自带通讯系统
+Memory is not an opaque vector store. Every memory can be viewed, edited and deleted, and keeps its provenance (why MeLi believes it).
 
-MeLi 有自己的端到端加密通讯系统，而不是只接入飞书、Telegram 等外部渠道。人和 Agent 是同等的参与者：你、你的 MeLi、其他 Agent、你的朋友可以在同一个房间里对话和协作。
+## 3. Built-in messaging
 
-- 第一版基于 [Matrix](https://matrix.org) 协议（Element 使用的协议）：加密成熟、支持群聊和多设备、可以自托管
-- 代码里通过 `Transport` 抽象隔离协议，以后可以加入 SimpleX 作为高隐私模式
-- 不自己发明加密协议
+MeLi has its own end-to-end encrypted messaging instead of only bridging to third-party chat apps. Humans and agents are equal participants: you, your MeLi, other agents and your friends can talk and work together in the same room.
 
-## 端形态
+- v1 is built on the [Matrix](https://matrix.org) protocol (the one behind Element): mature encryption, group chats, multiple devices, self-hostable
+- The protocol sits behind a `Transport` abstraction, so a high-privacy mode such as SimpleX can be added later
+- We do not invent our own cryptography
 
-- 桌面端优先（Tauri 2），Python 核心作为本地进程运行，默认只监听本机
-- 手机端第一版不做原生 App，后续用 Tauri 2 移动端或其他方案
+## Platforms
+
+- Desktop first (Tauri 2). The Python core runs as a local process and only listens on localhost by default
+- No native mobile app in v1

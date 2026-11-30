@@ -17,29 +17,30 @@ svg.art{position:absolute;right:40px;top:10px}
 </style></head><body>
 <div class="left">
   <div class="logo"><img src="../../apps/desktop/public/logo.svg" width="72" height="72"><b>MeLi</b></div>
-  <h2>数据在你手里、真正记得你的个人 Agent</h2>
-  <p>A personal agent that keeps your data in your hands and actually remembers you.</p>
-  <div class="pills"><span class="pill">上下文网关</span><span class="pill">可控的个人记忆</span><span class="pill">自带加密通讯</span></div>
+  <h2 data-en="Your data stays yours. Your agent remembers you.">数据在你手里、真正记得你的个人 Agent</h2>
+  <p data-en="数据在你手里、真正记得你的个人 Agent">A personal agent that keeps your data in your hands and actually remembers you.</p>
+  <div class="pills"><span class="pill" data-en="Context gateway">上下文网关</span><span class="pill" data-en="Inspectable memory">可控的个人记忆</span><span class="pill" data-en="Built-in E2EE messaging">自带加密通讯</span></div>
 </div>
 <svg class="art" width="560" height="400" viewBox="0 0 560 400">
   <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
   <circle cx="250" cy="200" r="150" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 6"/>
   <circle cx="250" cy="200" r="96" fill="none" stroke="var(--accent)" stroke-width="6" stroke-dasharray="520 83" stroke-linecap="round" transform="rotate(-38 250 200)"/>
   <circle cx="250" cy="200" r="62" fill="var(--accent)"/>
-  <text x="250" y="193" text-anchor="middle" class="t" font-size="17" font-weight="700" fill="#fff">你的数据</text>
-  <text x="250" y="216" text-anchor="middle" class="t" font-size="17" font-weight="700" fill="#fff">与记忆</text>
-  <text x="250" y="122" text-anchor="middle" class="t" font-size="12" font-weight="600" fill="var(--muted)">上下文网关</text>
+  <text x="250" y="193" text-anchor="middle" class="t" font-size="17" font-weight="700" fill="#fff" data-en="Your data">你的数据</text>
+  <text x="250" y="216" text-anchor="middle" class="t" font-size="17" font-weight="700" fill="#fff" data-en="and memory">与记忆</text>
+  <text x="250" y="122" text-anchor="middle" class="t" font-size="12" font-weight="600" fill="var(--muted)" data-en="gateway">上下文网关</text>
   <path d="M330 142 L400 92" stroke="var(--accent)" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
   <path d="M346 214 L432 240" stroke="var(--accent)" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
   <path d="M196 280 L142 324" stroke="var(--accent)" stroke-width="2.5" fill="none" stroke-dasharray="5 5" marker-end="url(#a)"/>
   <g class="t" font-size="14" font-weight="600">
     <rect x="408" y="44" width="130" height="40" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="473" y="69" text-anchor="middle" fill="var(--ink)">Claude Code</text>
     <rect x="440" y="230" width="100" height="40" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="490" y="255" text-anchor="middle" fill="var(--ink)">Codex</text>
-    <rect x="40" y="330" width="130" height="40" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="105" y="355" text-anchor="middle" fill="var(--ink)">朋友 · Matrix</text>
-    <rect x="16" y="60" width="118" height="40" rx="10" fill="var(--card)" stroke="var(--amber)"/><text x="75" y="85" text-anchor="middle" fill="var(--amber)">机密不外发</text>
+    <rect x="40" y="330" width="130" height="40" rx="10" fill="var(--card)" stroke="var(--line)"/><text x="105" y="355" text-anchor="middle" fill="var(--ink)" data-en="Friends · Matrix">朋友 · Matrix</text>
+    <rect x="16" y="60" width="118" height="40" rx="10" fill="var(--card)" stroke="var(--amber)"/><text x="75" y="85" text-anchor="middle" fill="var(--amber)" data-en="Secrets stay">机密不外发</text>
   </g>
   <path d="M134 80 L178 128" stroke="var(--amber)" stroke-width="2" fill="none" stroke-dasharray="3 4"/>
   <line x1="166" y1="118" x2="186" y2="138" stroke="var(--amber)" stroke-width="3"/><line x1="186" y1="118" x2="166" y2="138" stroke="var(--amber)" stroke-width="3"/>
 </svg>
-<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')||'light'</script>
+<script>const q=new URLSearchParams(location.search);if(q.get('lang')==='en'){document.documentElement.lang='en';document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset.en)}
+document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')||'light'</script>
 </body></html>

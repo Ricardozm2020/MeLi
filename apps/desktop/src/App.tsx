@@ -1,27 +1,23 @@
 import { useEffect, useState } from "react";
 import { health } from "./api";
-import {
-  audit,
-  chat,
-  type ChatItem,
-  type ContextItem,
-  memories,
-  participants,
-  rooms,
-  SENSITIVITY_LABEL,
-} from "./mock";
+import { detectLocale, strings } from "./i18n";
+import { type ChatItem, type ContextItem, mock } from "./mock";
+
+const locale = detectLocale();
+const t = strings[locale];
+const data = mock[locale];
 
 function Avatar({ id, size = 36 }: { id: string; size?: number }) {
-  const p = participants[id];
+  const p = data.participants[id];
   return (
-    <span className={`avatar ${p.kind} av-${id}`} style={{ width: size, height: size }}>
+    <span className={`avatar ${p.kind} av-${id}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}>
       {p.avatar}
     </span>
   );
 }
 
 function Chip({ level }: { level: number }) {
-  return <span className={`chip s${level}`}>{SENSITIVITY_LABEL[level]}</span>;
+  return <span className={`chip s${level}`}>{t.sensitivity[level]}</span>;
 }
 
 function ContextRow({ item }: { item: ContextItem }) {
@@ -36,37 +32,38 @@ function ContextRow({ item }: { item: ContextItem }) {
 
 function ChatEntry({ item }: { item: ChatItem }) {
   if (item.kind === "context") {
-    const to = participants[item.recipient].name;
     return (
       <div className="context-card">
         <div className="context-head">
           <span className="shield">◆</span>
           <div>
-            <div className="context-title">上下文网关 · 发给 {to}</div>
-            <div className="context-task">任务：{item.task}</div>
+            <div className="context-title">{t.gatewayTo(data.participants[item.recipient].name)}</div>
+            <div className="context-task">
+              {t.task}: {item.task}
+            </div>
           </div>
         </div>
         <div className="context-group">
-          <div className="group-label">将会共享</div>
+          <div className="group-label">{t.willShare}</div>
           <ul>{item.shared.map((i) => <ContextRow key={i.id} item={i} />)}</ul>
         </div>
         <div className="context-group pending">
-          <div className="group-label">需要你批准</div>
+          <div className="group-label">{t.needsApproval}</div>
           <ul>{item.pending.map((i) => <ContextRow key={i.id} item={i} />)}</ul>
         </div>
         <div className="context-group withheld">
-          <div className="group-label">永不外发</div>
+          <div className="group-label">{t.neverLeaves}</div>
           <ul>{item.withheld.map((i) => <ContextRow key={i.id} item={i} />)}</ul>
         </div>
         <div className="context-actions">
-          <button className="primary">批准并发送</button>
-          <button>只发送已允许的</button>
-          <span className="audit-note">本次外发会写入审计记录</span>
+          <button className="primary">{t.approve}</button>
+          <button>{t.sendAllowed}</button>
+          <span className="audit-note">{t.auditNote}</span>
         </div>
       </div>
     );
   }
-  const p = participants[item.sender];
+  const p = data.participants[item.sender];
   const mine = item.sender === "me";
   return (
     <div className={`msg ${mine ? "mine" : ""}`}>
@@ -86,15 +83,16 @@ function ChatEntry({ item }: { item: ChatItem }) {
 }
 
 export function App() {
-  const [core, setCore] = useState<"on" | "off" | "…">("…");
+  const [core, setCore] = useState<"on" | "off" | "wait">("wait");
 
   useEffect(() => {
+    document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
     health()
       .then(() => setCore("on"))
       .catch(() => setCore("off"));
   }, []);
 
-  const room = rooms[0];
+  const room = data.rooms[0];
 
   return (
     <div className="shell">
@@ -104,14 +102,15 @@ export function App() {
           <span>MeLi</span>
         </div>
         <nav className="nav">
-          <a className="active">对话</a>
-          <a>记忆</a>
-          <a>外发记录</a>
-          <a>设置</a>
+          {t.nav.map((n, i) => (
+            <a key={n} className={i === 0 ? "active" : ""}>
+              {n}
+            </a>
+          ))}
         </nav>
-        <div className="section-label">房间</div>
+        <div className="section-label">{t.rooms}</div>
         <ul className="rooms">
-          {rooms.map((r) => (
+          {data.rooms.map((r) => (
             <li key={r.id} className={r.active ? "active" : ""}>
               <span className="room-name">{r.name}</span>
               {r.unread > 0 && <span className="badge">{r.unread}</span>}
@@ -119,18 +118,16 @@ export function App() {
           ))}
         </ul>
         <div className="e2ee">
-          <span className="dot" /> 端到端加密 · Matrix
+          <span className="dot" /> {t.e2ee}
         </div>
-        <div className={`core-status ${core}`}>
-          本地核心 {core === "on" ? "已连接" : core === "off" ? "未启动" : "连接中"}
-        </div>
+        <div className={`core-status ${core}`}>{t.core[core]}</div>
       </aside>
 
       <main className="room">
         <header className="room-head">
           <div>
             <div className="room-title">{room.name}</div>
-            <div className="room-sub">2 个人 · 2 个 Agent</div>
+            <div className="room-sub">{t.roomSub}</div>
           </div>
           <div className="members">
             {room.members.map((m) => (
@@ -139,30 +136,32 @@ export function App() {
           </div>
         </header>
         <div className="timeline">
-          {chat.map((c) => (
+          {data.chat.map((c) => (
             <ChatEntry key={c.id} item={c} />
           ))}
         </div>
         <footer className="composer">
-          <span className="placeholder">发消息，@ 一个人或一个 Agent…</span>
-          <button className="primary">发送</button>
+          <span className="placeholder">{t.composer}</span>
+          <button className="primary">{t.send}</button>
         </footer>
       </main>
 
       <aside className="inspector">
         <section>
           <div className="panel-head">
-            <span>MeLi 记得的</span>
-            <a>全部 ›</a>
+            <span>{t.remembers}</span>
+            <a>{t.all}</a>
           </div>
           <ul className="memories">
-            {memories.map((m) => (
+            {data.memories.map((m) => (
               <li key={m.id}>
                 <div className="memory-text">{m.content}</div>
                 <div className="memory-meta">
                   <Chip level={m.sensitivity} />
-                  <span>来源：{m.source}</span>
-                  <span className="memory-actions">编辑 · 删除</span>
+                  <span>
+                    {t.source}: {m.source}
+                  </span>
+                  <span className="memory-actions">{t.editDelete}</span>
                 </div>
               </li>
             ))}
@@ -170,11 +169,11 @@ export function App() {
         </section>
         <section>
           <div className="panel-head">
-            <span>最近外发</span>
-            <a>审计 ›</a>
+            <span>{t.recent}</span>
+            <a>{t.auditLink}</a>
           </div>
           <ul className="audit">
-            {audit.map((a) => (
+            {data.audit.map((a) => (
               <li key={a.id}>
                 <div className="audit-top">
                   <strong>{a.recipient}</strong>
@@ -182,9 +181,15 @@ export function App() {
                 </div>
                 <div className="audit-task">{a.task}</div>
                 <div className="audit-counts">
-                  <span className="ok">共享 {a.shared}</span>
-                  <span className="wait">待批 {a.pending}</span>
-                  <span className="no">拦截 {a.withheld}</span>
+                  <span className="ok">
+                    {t.shared} {a.shared}
+                  </span>
+                  <span className="wait">
+                    {t.pending} {a.pending}
+                  </span>
+                  <span className="no">
+                    {t.blocked} {a.withheld}
+                  </span>
                 </div>
               </li>
             ))}

@@ -135,3 +135,5 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .audit-counts .ok { color: var(--accent); }
 .audit-counts .wait { color: var(--amber); }
 .audit-counts .no { color: var(--red); }
+.memory-meta span { white-space: nowrap; }
+.memory-meta span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; min-width: 0; }

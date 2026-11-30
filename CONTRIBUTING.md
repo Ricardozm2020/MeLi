@@ -1,9 +1,11 @@
-# 参与贡献
+# Contributing
 
-项目处于早期阶段，欢迎通过 Issue 讨论想法。
+[简体中文](docs/zh-CN/CONTRIBUTING.md)
 
-- 提交前请运行：`cd core && uv run ruff check . && uv run ruff format --check . && uv run pytest`
-- 桌面端：`cd apps/desktop && pnpm build`
-- 一个 PR 只做一件事，并说明动机和验证方式
-- 涉及隐私策略（`core/src/meli/context/`）的改动必须附带测试
-- README 配图的源文件在 `docs/design/`（横幅、架构图）和 `apps/desktop/`（界面截图），改动后请重新截图，亮色和暗色各一张
+MeLi is at an early stage. Opening an issue to discuss an idea is the best place to start.
+
+- Before submitting, run `cd core && uv run ruff check . && uv run ruff format --check . && uv run pytest`
+- For the desktop app, run `cd apps/desktop && pnpm build`
+- Keep each pull request to one change, and explain the motivation and how you verified it
+- Changes to the privacy policy code (`core/src/meli/context/`) must come with tests
+- README images are generated from `docs/design/` (banner, architecture) and `apps/desktop/` (screenshots, `?lang=en|zh`). If you change them, regenerate the light and dark versions in both languages
