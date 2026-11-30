@@ -92,7 +92,8 @@ sequenceDiagram
 - [x] 上下文网关 v2：审批流程、相关性挑选、自动脱敏
 - [x] 桌面端接上真实数据，自动拉起本地核心
 - [ ] Matrix 通讯（端到端加密）
-- [ ] 通过 ACP 委派 Claude Code 和 Codex
+- [x] 通过 ACP 委派外部 Agent（`POST /v1/delegations/run`），用模拟 Agent 测试
+- [ ] 与 Claude Code、Codex 端到端联调
 - [ ] 手机端
 
 ## 🚀 本地运行

@@ -10,7 +10,7 @@ core          (Python + FastAPI)
    ├── runtime/      nanobot 适配层（可选依赖）
    ├── context/      上下文网关：敏感级别、最小上下文包、审计日志
    ├── memory/       可查看、可修改、可删除的个人记忆
-   ├── delegation/   把任务委派给外部 Agent（计划用 ACP 对接 Claude Code、Codex）
+   ├── delegation/   通过 ACP 把任务委派给外部 Agent（Claude Code、Codex 等）
    └── messaging/    统一消息模型 + Transport 抽象（Matrix 为第一个实现）
 ```
 
@@ -28,7 +28,8 @@ core          (Python + FastAPI)
 - [x] 审计日志持久化，哈希链防篡改（`GET /v1/audit/verify`）
 - [x] 上下文网关：审批流程、相关性挑选、自动脱敏
 - [ ] Matrix Transport（端到端加密）
-- [ ] ACP 委派：Claude Code、Codex
+- [x] ACP 客户端：权限请求默认拒绝，文件读写限制在会话目录内
+- [ ] 与 Claude Code、Codex 端到端联调
 - [x] 桌面端自动拉起核心，数据密钥存在系统钥匙串
 - [x] 由 OpenAPI 生成 TypeScript 客户端（`scripts/gen-api.sh`，CI 检查）
 - [ ] 把核心打包进桌面端（用户无需安装 Python）

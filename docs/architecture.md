@@ -10,7 +10,7 @@ core          (Python + FastAPI)
    ├── runtime/      nanobot adapter (optional dependency)
    ├── context/      context gateway: sensitivity levels, minimal context packages, audit log
    ├── memory/       personal memory you can view, edit and delete
-   ├── delegation/   hands tasks to external agents (Claude Code and Codex over ACP, planned)
+   ├── delegation/   hands tasks to external agents over ACP (Claude Code, Codex, ...)
    └── messaging/    one message model for humans and agents + Transport abstraction (Matrix first)
 ```
 
@@ -29,7 +29,8 @@ core          (Python + FastAPI)
 - [x] Persistent, hash-chained audit log (`GET /v1/audit/verify`)
 - [x] Approval flow, relevance selection and redaction in the context gateway
 - [ ] Matrix transport (end-to-end encrypted)
-- [ ] Delegation over ACP: Claude Code, Codex
+- [x] ACP client: permission requests rejected by default, file access limited to the session directory
+- [ ] Verified end to end with Claude Code and Codex
 - [x] Desktop app launches the core; data key kept in the OS keychain
 - [x] TypeScript client generated from OpenAPI (`scripts/gen-api.sh`, checked in CI)
 - [ ] Bundle the core with the desktop app (no Python needed by users)

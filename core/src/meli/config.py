@@ -21,6 +21,15 @@ class Settings(BaseSettings):
     # keychain. If unset, a key file is created in data_dir with 0600 perms.
     data_key: str | None = None
 
+    # External agents reachable over ACP: name -> command. Override with
+    # MELI_AGENTS='{"name": ["cmd", "arg"]}'.
+    agents: dict[str, list[str]] = {
+        "claude-code": ["npx", "-y", "@zed-industries/claude-code-acp"],
+        "codex": ["npx", "-y", "@zed-industries/codex-acp"],
+    }
+    # Directory delegated agents work in unless a request names another one.
+    workspace_dir: Path | None = None
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "meli.db"

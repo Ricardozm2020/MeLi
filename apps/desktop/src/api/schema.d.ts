@@ -140,6 +140,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/delegations/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Delegation */
+        post: operations["run_delegation_v1_delegations_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/memories": {
         parameters: {
             query?: never;
@@ -199,6 +216,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcpEvent
+         * @description Something the agent asked for during a run, kept for the audit trail.
+         */
+        AcpEvent: {
+            /** Allowed */
+            allowed: boolean;
+            /** Detail */
+            detail: string;
+            /** Kind */
+            kind: string;
+        };
         /**
          * ApprovalRequest
          * @description A delegation waiting for the user to approve sensitive context.
@@ -419,6 +448,40 @@ export interface components {
             item_id: string;
             /** Kind */
             kind: string;
+        };
+        /** RunRequest */
+        RunRequest: {
+            /** Agent */
+            agent: string;
+            /** Approval Id */
+            approval_id?: string | null;
+            /** Cwd */
+            cwd?: string | null;
+            /**
+             * Limit
+             * @default 10
+             */
+            limit: number;
+            /**
+             * Pinned Memory Ids
+             * @default []
+             */
+            pinned_memory_ids: string[];
+            recipient: components["schemas"]["Recipient"];
+            /** Task */
+            task: string;
+        };
+        /** RunResult */
+        RunResult: {
+            approval?: components["schemas"]["ApprovalRequest"] | null;
+            /**
+             * Events
+             * @default []
+             */
+            events: components["schemas"]["AcpEvent"][];
+            /** Output */
+            output?: string | null;
+            package: components["schemas"]["ContextPackage"];
         };
         /**
          * Sensitivity
@@ -671,6 +734,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DelegationPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_delegation_v1_delegations_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunResult"];
                 };
             };
             /** @description Validation Error */

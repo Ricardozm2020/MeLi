@@ -1,6 +1,30 @@
 {
   "components": {
     "schemas": {
+      "AcpEvent": {
+        "description": "Something the agent asked for during a run, kept for the audit trail.",
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "detail",
+          "allowed"
+        ],
+        "title": "AcpEvent",
+        "type": "object"
+      },
       "ApprovalRequest": {
         "description": "A delegation waiting for the user to approve sensitive context.",
         "properties": {
@@ -498,6 +522,104 @@
         "title": "RedactionNote",
         "type": "object"
       },
+      "RunRequest": {
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "approval_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "cwd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cwd"
+          },
+          "limit": {
+            "default": 10,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "pinned_memory_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Pinned Memory Ids",
+            "type": "array"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/Recipient"
+          },
+          "task": {
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task",
+          "recipient",
+          "agent"
+        ],
+        "title": "RunRequest",
+        "type": "object"
+      },
+      "RunResult": {
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "events": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AcpEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output"
+          },
+          "package": {
+            "$ref": "#/components/schemas/ContextPackage"
+          }
+        },
+        "required": [
+          "package"
+        ],
+        "title": "RunResult",
+        "type": "object"
+      },
       "Sensitivity": {
         "description": "How sensitive a piece of context is. Higher means more restricted.",
         "enum": [
@@ -859,6 +981,44 @@
           }
         },
         "summary": "Prepare Delegation"
+      }
+    },
+    "/v1/delegations/run": {
+      "post": {
+        "operationId": "run_delegation_v1_delegations_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Delegation"
       }
     },
     "/v1/memories": {

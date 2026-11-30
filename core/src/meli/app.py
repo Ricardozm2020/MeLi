@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -17,6 +19,7 @@ from meli.context import (
     SqliteAuditLog,
     select_relevant,
 )
+from meli.delegation import AcpAgent, AcpError, AcpEvent
 from meli.memory import InMemoryMemoryStore, Memory, MemoryStore, SqliteMemoryStore
 from meli.messaging import InMemoryTransport, Message
 from meli.storage import Cipher, connect, load_or_create_key
@@ -42,6 +45,19 @@ class DelegationRequest(BaseModel):
 class DelegationPlan(BaseModel):
     package: ContextPackage
     approval: ApprovalRequest | None = None  # set when something needs a decision
+
+
+class RunRequest(DelegationRequest):
+    agent: str  # a name from settings.agents
+    approval_id: str | None = None  # run a package the user already decided on
+    cwd: str | None = None
+
+
+class RunResult(BaseModel):
+    package: ContextPackage
+    approval: ApprovalRequest | None = None
+    output: str | None = None  # None while waiting for approval
+    events: list[AcpEvent] = []
 
 
 class Decision(BaseModel):
@@ -141,6 +157,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         )
         return DelegationPlan(package=package, approval=approval)
+
+    @app.post("/v1/delegations/run")
+    async def run_delegation(req: RunRequest) -> RunResult:
+        command = settings.agents.get(req.agent)
+        if command is None:
+            raise HTTPException(400, f"unknown agent: {req.agent}")
+        if req.approval_id:
+            approval = approvals.get(req.approval_id)
+            if approval is None or approval.package is None:
+                raise HTTPException(404, "approval not found")
+            if approval.status == ApprovalStatus.PENDING:
+                raise HTTPException(409, "approval is still pending")
+            plan = DelegationPlan(package=approval.package, approval=approval)
+        else:
+            plan = prepare_delegation(req)
+            if plan.approval is not None:
+                return RunResult(package=plan.package, approval=plan.approval)
+        cwd = Path(req.cwd) if req.cwd else (settings.workspace_dir or settings.data_dir / "work")
+        cwd.mkdir(parents=True, exist_ok=True)
+        agent = AcpAgent(command, req.recipient, cwd)
+        try:
+            output = await agent.run(plan.package.task, plan.package.shared)
+        except (AcpError, OSError, TimeoutError) as e:
+            raise HTTPException(502, f"agent failed: {e}") from e
+        return RunResult(
+            package=plan.package, approval=plan.approval, output=output, events=agent.events
+        )
 
     @app.get("/v1/approvals/{approval_id}")
     def get_approval(approval_id: str) -> ApprovalRequest:

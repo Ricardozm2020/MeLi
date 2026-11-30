@@ -92,7 +92,8 @@ Read more in [docs/architecture.md](docs/architecture.md) and [docs/positioning.
 - [x] Context gateway v2: approval flow, relevance selection, automatic redaction
 - [x] Desktop app on live data, launches the local core
 - [ ] Matrix messaging (end-to-end encrypted)
-- [ ] Delegation to Claude Code and Codex over ACP
+- [x] Delegation over ACP (`POST /v1/delegations/run`), tested against a mock agent
+- [ ] Verified end to end with Claude Code and Codex
 - [ ] Mobile
 
 ## 🚀 Run locally
