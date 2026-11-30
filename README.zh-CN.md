@@ -92,6 +92,7 @@ sequenceDiagram
 - [x] 上下文网关 v2：审批流程、相关性挑选、自动脱敏
 - [x] 桌面端接上真实数据，自动拉起本地核心
 - [x] Matrix 通讯：房间、历史消息、实时同步，CI 中用真实 Synapse 测试
+- [x] 在房间里 @MeLi 时它会回答，用到的记忆同样经过上下文网关（模型提供方也被视为第三方）
 - [ ] Matrix 房间端到端加密
 - [x] 通过 ACP 委派外部 Agent（`POST /v1/delegations/run`），用模拟 Agent 测试
 - [ ] 与 Claude Code、Codex 端到端联调

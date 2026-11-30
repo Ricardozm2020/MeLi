@@ -12,4 +12,5 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Delegation to external agents over ACP (`/v1/delegations/run`), with permission requests rejected by default and file access limited to the session directory
 - Matrix messaging: rooms, history and live sync (`MatrixTransport`), integration-tested against Synapse
 - Desktop app (Tauri 2): live memories, approvals and audit; launches the local core; English and Chinese UI
+- MeLi answers in rooms when mentioned; the memories it uses go through the context gateway with the model provider as recipient
 - Typed TypeScript client generated from the core's OpenAPI schema

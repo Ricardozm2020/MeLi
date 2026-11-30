@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from meli import __version__
+from meli.assistant import Assistant, Runtime
 from meli.config import Settings
 from meli.context import (
     ApprovalRequest,
@@ -15,6 +16,7 @@ from meli.context import (
     ContextBroker,
     ContextPackage,
     Recipient,
+    Sensitivity,
     SqliteApprovalStore,
     SqliteAuditLog,
     select_relevant,
@@ -90,7 +92,7 @@ def _build_stores(settings: Settings) -> tuple[MemoryStore, AuditLog, ApprovalSt
     )
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, runtime: Runtime | None = None) -> FastAPI:
     settings = settings or Settings()
     app = FastAPI(title="meli core", version=__version__)
     # Only the desktop app (Tauri webview, or Vite in development) may call the core.
@@ -263,7 +265,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def send_message(room_id: str, message: Message) -> Message:
         if message.room_id != room_id:
             raise HTTPException(400, "room_id mismatch")
-        await (await get_transport()).send(message)
+        transport = await get_transport()
+        await transport.send(message)
+        if runtime is not None:
+            assistant = Assistant(
+                runtime,
+                memories,
+                broker,
+                approvals,
+                transport,
+                settings.assistant_id,
+                Recipient(name="model", trust_ceiling=Sensitivity(settings.model_trust_ceiling)),
+            )
+            await assistant.handle(message)
         return message
 
     @app.get("/v1/rooms/{room_id}/messages")

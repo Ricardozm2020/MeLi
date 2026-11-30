@@ -92,6 +92,7 @@ Read more in [docs/architecture.md](docs/architecture.md) and [docs/positioning.
 - [x] Context gateway v2: approval flow, relevance selection, automatic redaction
 - [x] Desktop app on live data, launches the local core
 - [x] Matrix messaging: rooms, history and live sync, tested against a real Synapse in CI
+- [x] MeLi answers in rooms when mentioned, with its own memories passed through the gateway (the model provider is treated as a third party)
 - [ ] End-to-end encryption for Matrix rooms
 - [x] Delegation over ACP (`POST /v1/delegations/run`), tested against a mock agent
 - [ ] Verified end to end with Claude Code and Codex

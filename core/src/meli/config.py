@@ -38,6 +38,12 @@ class Settings(BaseSettings):
     matrix_password: SecretStr | None = None
     matrix_access_token: SecretStr | None = None
 
+    # MeLi's own identity in rooms (a Matrix user id when using Matrix).
+    assistant_id: str = "meli"
+    # The model provider is a third party too: memories above this level need
+    # approval before they go into a prompt. 1 = personal.
+    model_trust_ceiling: int = 1
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "meli.db"
