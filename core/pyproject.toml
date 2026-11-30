@@ -1,0 +1,47 @@
+[project]
+name = "meli"
+version = "0.0.1"
+description = "MeLi core: a privacy-first personal agent with a context broker, personal memory and built-in messaging."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.8",
+    "pydantic-settings>=2.4",
+]
+
+[project.optional-dependencies]
+# The agent runtime. Kept optional so the core (broker, memory, messaging)
+# can be developed and tested without pulling the full nanobot stack.
+nanobot = ["nanobot-ai>=0.4.2"]
+
+[project.scripts]
+meli = "meli.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.27",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/meli"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

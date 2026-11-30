@@ -1,0 +1,68 @@
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+from meli import __version__
+from meli.context import AuditEntry, ContextBroker, ContextPackage, Recipient
+from meli.memory import InMemoryMemoryStore, Memory
+from meli.messaging import InMemoryTransport, Message
+
+
+class PreviewRequest(BaseModel):
+    task: str
+    recipient: Recipient
+    memory_ids: list[str] | None = None  # None means all memories are candidates
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="meli core", version=__version__)
+    memories = InMemoryMemoryStore()
+    broker = ContextBroker()
+    transport = InMemoryTransport()
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok", "version": __version__}
+
+    # --- memory: everything the agent remembers is visible and editable ---
+
+    @app.get("/v1/memories")
+    def list_memories(tag: str | None = None) -> list[Memory]:
+        return memories.list(tag)
+
+    @app.post("/v1/memories", status_code=201)
+    def add_memory(memory: Memory) -> Memory:
+        return memories.add(memory)
+
+    @app.delete("/v1/memories/{memory_id}", status_code=204)
+    def delete_memory(memory_id: str) -> None:
+        if not memories.delete(memory_id):
+            raise HTTPException(404, "memory not found")
+
+    # --- context broker: preview what would be shared, and the audit trail ---
+
+    @app.post("/v1/context/preview")
+    def preview_context(req: PreviewRequest) -> ContextPackage:
+        selected = memories.list()
+        if req.memory_ids is not None:
+            wanted = set(req.memory_ids)
+            selected = [m for m in selected if m.id in wanted]
+        return broker.prepare(req.task, req.recipient, [m.as_context() for m in selected])
+
+    @app.get("/v1/audit")
+    def audit(recipient: str | None = None) -> list[AuditEntry]:
+        return broker.audit.entries(recipient)
+
+    # --- messaging ---
+
+    @app.post("/v1/rooms/{room_id}/messages", status_code=201)
+    async def send_message(room_id: str, message: Message) -> Message:
+        if message.room_id != room_id:
+            raise HTTPException(400, "room_id mismatch")
+        await transport.send(message)
+        return message
+
+    @app.get("/v1/rooms/{room_id}/messages")
+    def room_history(room_id: str) -> list[Message]:
+        return transport.history(room_id)
+
+    return app
