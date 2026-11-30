@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { detectLocale, strings } from "./i18n";
 import { type ChatItem, type ContextItem, type MemoryItem, mock } from "./mock";
+import { CORE_URL } from "./api/client";
 import { useCore } from "./useCore";
 
 const locale = detectLocale();
@@ -161,8 +162,126 @@ function clock(iso: string) {
   });
 }
 
+type View = "chat" | "memory" | "audit" | "settings";
+const VIEWS: View[] = ["chat", "memory", "audit", "settings"];
+
+function MemoryPage({ core: c }: { core: ReturnType<typeof useCore> }) {
+  const [text, setText] = useState("");
+  const [level, setLevel] = useState<0 | 1 | 2 | 3>(1);
+  const [query, setQuery] = useState("");
+  const shown = c.memories.filter((m) => m.content.toLowerCase().includes(query.toLowerCase()));
+  return (
+    <div className="page">
+      <h1>{t.memoryTitle}</h1>
+      <p className="page-intro">{t.memoryIntro}</p>
+      <form
+        className="add-row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim()) void c.addMemory(text.trim(), level).then(() => setText(""));
+        }}
+      >
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t.newMemory} />
+        <select value={level} onChange={(e) => setLevel(Number(e.target.value) as 0 | 1 | 2 | 3)}>
+          {t.sensitivity.map((label, i) => (
+            <option key={label} value={i}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <button className="primary" type="submit">
+          {t.addMemory}
+        </button>
+      </form>
+      <input
+        className="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={t.search}
+      />
+      <ul className="memories page-list">
+        {shown.length === 0 && <li className="empty">{t.emptyMemories}</li>}
+        {shown.map((m) => (
+          <MemoryCard
+            key={m.id}
+            memory={{
+              id: m.id!,
+              content: m.content,
+              sensitivity: m.sensitivity as 0 | 1 | 2 | 3,
+              source: m.evidence?.length ? m.evidence.join(", ") : t.manual,
+            }}
+            onSave={(content) => void c.updateMemory(m.id!, content)}
+            onDelete={() => void c.deleteMemory(m.id!)}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function AuditPage({ core: c }: { core: ReturnType<typeof useCore> }) {
+  return (
+    <div className="page">
+      <h1>{t.auditTitle}</h1>
+      <p className="page-intro">{t.auditIntro}</p>
+      {c.auditIntact !== null && (
+        <div className={`chain ${c.auditIntact ? "ok" : "broken"}`}>
+          {c.auditIntact ? `✓ ${t.chainOk}` : `✗ ${t.chainBroken}`}
+        </div>
+      )}
+      <table className="audit-table">
+        <thead>
+          <tr>
+            <th>{t.colWhen}</th>
+            <th>{t.colTo}</th>
+            <th>{t.colTask}</th>
+            <th>{t.shared}</th>
+            <th>{t.pending}</th>
+            <th>{t.blocked}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {c.audit.map((a, i) => (
+            <tr key={i}>
+              <td>{new Date(a.at!).toLocaleString(locale === "zh" ? "zh-CN" : "en")}</td>
+              <td>{a.recipient}</td>
+              <td>{a.task}</td>
+              <td className="ok">{a.shared.length}</td>
+              <td className="wait">{a.pending_approval.length}</td>
+              <td className="no">{a.withheld.length}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {c.audit.length === 0 && <p className="empty">{t.emptyAudit}</p>}
+    </div>
+  );
+}
+
+function SettingsPage({ core: c }: { core: ReturnType<typeof useCore> }) {
+  const rows: [string, string][] = [
+    [t.coreUrl, `${CORE_URL} · ${t.core[c.status]}`],
+    [t.dataKey, t.dataKeyValue],
+    [t.language, locale === "zh" ? "简体中文" : "English"],
+  ];
+  return (
+    <div className="page">
+      <h1>{t.settingsTitle}</h1>
+      <dl className="settings">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 export function App() {
   const coreState = useCore();
+  const [view, setView] = useState<View>("chat");
   const live = !demo && coreState.status === "on";
   const statusKey = demo ? "on" : coreState.status;
 
@@ -225,7 +344,7 @@ export function App() {
         </div>
         <nav className="nav">
           {t.nav.map((n, i) => (
-            <a key={n} className={i === 0 ? "active" : ""}>
+            <a key={n} className={VIEWS[i] === view ? "active" : ""} onClick={() => setView(VIEWS[i])}>
               {n}
             </a>
           ))}
@@ -245,6 +364,22 @@ export function App() {
         <div className={`core-status ${statusKey}`}>{t.core[statusKey]}</div>
       </aside>
 
+      {view !== "chat" && (
+        <main className="room page-wrap">
+          {!live && view !== "settings" ? (
+            <div className="page">
+              <p className="empty">{t.needsCore}</p>
+            </div>
+          ) : view === "memory" ? (
+            <MemoryPage core={coreState} />
+          ) : view === "audit" ? (
+            <AuditPage core={coreState} />
+          ) : (
+            <SettingsPage core={coreState} />
+          )}
+        </main>
+      )}
+      {view === "chat" && (
       <main className="room">
         <header className="room-head">
           <div>
@@ -283,12 +418,13 @@ export function App() {
           <button className="primary">{t.send}</button>
         </footer>
       </main>
+      )}
 
       <aside className="inspector">
         <section>
           <div className="panel-head">
             <span>{t.remembers}</span>
-            <a>{t.all}</a>
+            <a onClick={() => setView("memory")}>{t.all}</a>
           </div>
           <ul className="memories">
             {memories.length === 0 && <li className="empty">{t.emptyMemories}</li>}
@@ -305,7 +441,7 @@ export function App() {
         <section>
           <div className="panel-head">
             <span>{t.recent}</span>
-            <a>{t.auditLink}</a>
+            <a onClick={() => setView("audit")}>{t.auditLink}</a>
           </div>
           <ul className="audit">
             {audit.length === 0 && <li className="empty">{t.emptyAudit}</li>}
