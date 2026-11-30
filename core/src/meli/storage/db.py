@@ -23,6 +23,14 @@ MIGRATIONS: list[str] = [
         hash TEXT NOT NULL
     );
     """,
+    """
+    CREATE TABLE approvals (
+        id TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        status TEXT NOT NULL,
+        body BLOB NOT NULL
+    );
+    """,
 ]
 
 

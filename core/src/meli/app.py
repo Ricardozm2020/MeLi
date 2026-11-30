@@ -4,8 +4,19 @@ from pydantic import BaseModel
 
 from meli import __version__
 from meli.config import Settings
-from meli.context import AuditEntry, AuditLog, ContextBroker, ContextPackage, Recipient
-from meli.context.audit import SqliteAuditLog
+from meli.context import (
+    ApprovalRequest,
+    ApprovalStatus,
+    ApprovalStore,
+    AuditEntry,
+    AuditLog,
+    ContextBroker,
+    ContextPackage,
+    Recipient,
+    SqliteApprovalStore,
+    SqliteAuditLog,
+    select_relevant,
+)
 from meli.memory import InMemoryMemoryStore, Memory, MemoryStore, SqliteMemoryStore
 from meli.messaging import InMemoryTransport, Message
 from meli.storage import Cipher, connect, load_or_create_key
@@ -21,17 +32,37 @@ class MemoryUpdate(BaseModel):
     content: str
 
 
+class DelegationRequest(BaseModel):
+    task: str
+    recipient: Recipient
+    pinned_memory_ids: list[str] = []  # always included, chosen by the user
+    limit: int = 10
+
+
+class DelegationPlan(BaseModel):
+    package: ContextPackage
+    approval: ApprovalRequest | None = None  # set when something needs a decision
+
+
+class Decision(BaseModel):
+    approve: list[str] = []  # pending item ids to release; the rest are denied
+
+
 class AuditStatus(BaseModel):
     entries: int
     intact: bool
 
 
-def _build_stores(settings: Settings) -> tuple[MemoryStore, AuditLog]:
+def _build_stores(settings: Settings) -> tuple[MemoryStore, AuditLog, ApprovalStore]:
     if settings.storage == "memory":
-        return InMemoryMemoryStore(), AuditLog()
+        return InMemoryMemoryStore(), AuditLog(), ApprovalStore()
     conn = connect(settings.db_path)
     cipher = Cipher(load_or_create_key(settings.data_dir, settings.data_key))
-    return SqliteMemoryStore(conn, cipher), SqliteAuditLog(conn, cipher)
+    return (
+        SqliteMemoryStore(conn, cipher),
+        SqliteAuditLog(conn, cipher),
+        SqliteApprovalStore(conn, cipher),
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -44,7 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    memories, audit_log = _build_stores(settings)
+    memories, audit_log, approvals = _build_stores(settings)
     broker = ContextBroker(audit_log)
     transport = InMemoryTransport()
 
@@ -90,6 +121,44 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             wanted = set(req.memory_ids)
             selected = [m for m in selected if m.id in wanted]
         return broker.prepare(req.task, req.recipient, [m.as_context() for m in selected])
+
+    # --- delegation: relevant context, policy, and the user's approval ---
+
+    @app.post("/v1/delegations/prepare")
+    def prepare_delegation(req: DelegationRequest) -> DelegationPlan:
+        candidates = [m.as_context() for m in memories.list()]
+        selected = select_relevant(req.task, candidates, req.limit, set(req.pinned_memory_ids))
+        package = broker.prepare(req.task, req.recipient, selected)
+        if not package.pending_approval:
+            return DelegationPlan(package=package)
+        approval = approvals.save(
+            ApprovalRequest(
+                task=req.task,
+                recipient=req.recipient,
+                candidate_ids=[i.id for i in selected],
+                pending_ids=[i.id for i in package.pending_approval],
+            )
+        )
+        return DelegationPlan(package=package, approval=approval)
+
+    @app.get("/v1/approvals")
+    def list_approvals(status: ApprovalStatus | None = None) -> list[ApprovalRequest]:
+        return approvals.list(status)
+
+    @app.post("/v1/approvals/{approval_id}/decision")
+    def decide(approval_id: str, body: Decision) -> DelegationPlan:
+        req = approvals.get(approval_id)
+        if req is None:
+            raise HTTPException(404, "approval not found")
+        if req.status != ApprovalStatus.PENDING:
+            raise HTTPException(409, f"already {req.status.value}")
+        req = approvals.save(req.decide(set(body.approve)))
+        wanted = set(req.candidate_ids)
+        candidates = [m.as_context() for m in memories.list() if m.id in wanted]
+        package = broker.prepare(
+            req.task, req.recipient, candidates, set(req.approved_ids), set(req.denied_ids)
+        )
+        return DelegationPlan(package=package, approval=req)
 
     @app.get("/v1/audit")
     def audit(recipient: str | None = None) -> list[AuditEntry]:

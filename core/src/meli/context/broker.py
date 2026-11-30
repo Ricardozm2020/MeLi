@@ -3,6 +3,7 @@ from collections.abc import Iterable
 from pydantic import BaseModel
 
 from meli.context.audit import AuditEntry, AuditLog
+from meli.context.redaction import redact
 from meli.context.sensitivity import ContextItem, Sensitivity
 
 
@@ -14,6 +15,12 @@ class Recipient(BaseModel):
     trust_ceiling: Sensitivity = Sensitivity.PUBLIC
 
 
+class RedactionNote(BaseModel):
+    item_id: str
+    kind: str
+    count: int
+
+
 class ContextPackage(BaseModel):
     """The minimal context prepared for one delegated task."""
 
@@ -22,19 +29,22 @@ class ContextPackage(BaseModel):
     shared: list[ContextItem]
     withheld: list[ContextItem]
     pending_approval: list[ContextItem]
+    redactions: list[RedactionNote] = []
 
 
 class ContextBroker:
     """Builds the minimal context package for a task and records the disclosure.
 
-    Rules (deliberately simple for now):
-    - SECRET items never leave.
+    Rules:
+    - SECRET items never leave, and neither do items the user denied.
     - Items at or below the recipient's trust ceiling are shared.
     - Items above the ceiling (but not SECRET) wait for the user's approval,
       unless already approved for this task.
+    - Everything shared is passed through ``redact`` first, so a credential
+      or contact detail pasted into an ordinary memory still does not leak.
 
     Relevance selection (which items the task actually needs) is a separate
-    step that should run before this one; the broker only enforces policy.
+    step that runs before this one; the broker only enforces policy.
     """
 
     def __init__(self, audit: AuditLog | None = None) -> None:
@@ -46,17 +56,22 @@ class ContextBroker:
         recipient: Recipient,
         candidates: Iterable[ContextItem],
         approved_ids: set[str] | None = None,
+        denied_ids: set[str] | None = None,
     ) -> ContextPackage:
         approved_ids = approved_ids or set()
+        denied_ids = denied_ids or set()
         shared: list[ContextItem] = []
         withheld: list[ContextItem] = []
         pending: list[ContextItem] = []
+        notes: list[RedactionNote] = []
 
         for item in candidates:
-            if item.sensitivity >= Sensitivity.SECRET:
+            if item.sensitivity >= Sensitivity.SECRET or item.id in denied_ids:
                 withheld.append(item)
             elif item.sensitivity <= recipient.trust_ceiling or item.id in approved_ids:
-                shared.append(item)
+                clean, found = redact(item.content)
+                notes += [RedactionNote(item_id=item.id, kind=r.kind, count=r.count) for r in found]
+                shared.append(item.model_copy(update={"content": clean}) if found else item)
             else:
                 pending.append(item)
 
@@ -66,6 +81,7 @@ class ContextBroker:
             shared=shared,
             withheld=withheld,
             pending_approval=pending,
+            redactions=notes,
         )
         self.audit.record(
             AuditEntry(
