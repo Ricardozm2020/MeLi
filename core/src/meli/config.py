@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -13,3 +14,13 @@ class Settings(BaseSettings):
     host: str = "127.0.0.1"
     port: int = 8765
     data_dir: Path = Path.home() / ".meli"
+    # "sqlite" persists encrypted data under data_dir; "memory" keeps
+    # everything in process (tests, demos).
+    storage: Literal["sqlite", "memory"] = "sqlite"
+    # Base64 data key (32 bytes). The desktop app passes it from the OS
+    # keychain. If unset, a key file is created in data_dir with 0600 perms.
+    data_key: str | None = None
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "meli.db"

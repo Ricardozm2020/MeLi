@@ -3,9 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from meli import __version__
-from meli.context import AuditEntry, ContextBroker, ContextPackage, Recipient
-from meli.memory import InMemoryMemoryStore, Memory
+from meli.config import Settings
+from meli.context import AuditEntry, AuditLog, ContextBroker, ContextPackage, Recipient
+from meli.context.audit import SqliteAuditLog
+from meli.memory import InMemoryMemoryStore, Memory, MemoryStore, SqliteMemoryStore
 from meli.messaging import InMemoryTransport, Message
+from meli.storage import Cipher, connect, load_or_create_key
 
 
 class PreviewRequest(BaseModel):
@@ -14,7 +17,25 @@ class PreviewRequest(BaseModel):
     memory_ids: list[str] | None = None  # None means all memories are candidates
 
 
-def create_app() -> FastAPI:
+class MemoryUpdate(BaseModel):
+    content: str
+
+
+class AuditStatus(BaseModel):
+    entries: int
+    intact: bool
+
+
+def _build_stores(settings: Settings) -> tuple[MemoryStore, AuditLog]:
+    if settings.storage == "memory":
+        return InMemoryMemoryStore(), AuditLog()
+    conn = connect(settings.db_path)
+    cipher = Cipher(load_or_create_key(settings.data_dir, settings.data_key))
+    return SqliteMemoryStore(conn, cipher), SqliteAuditLog(conn, cipher)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings()
     app = FastAPI(title="meli core", version=__version__)
     # Only the desktop app (Tauri webview, or Vite in development) may call the core.
     app.add_middleware(
@@ -23,8 +44,8 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    memories = InMemoryMemoryStore()
-    broker = ContextBroker()
+    memories, audit_log = _build_stores(settings)
+    broker = ContextBroker(audit_log)
     transport = InMemoryTransport()
 
     @app.get("/health")
@@ -40,6 +61,20 @@ def create_app() -> FastAPI:
     @app.post("/v1/memories", status_code=201)
     def add_memory(memory: Memory) -> Memory:
         return memories.add(memory)
+
+    @app.get("/v1/memories/{memory_id}")
+    def get_memory(memory_id: str) -> Memory:
+        memory = memories.get(memory_id)
+        if memory is None:
+            raise HTTPException(404, "memory not found")
+        return memory
+
+    @app.patch("/v1/memories/{memory_id}")
+    def update_memory(memory_id: str, body: MemoryUpdate) -> Memory:
+        try:
+            return memories.update(memory_id, body.content)
+        except KeyError:
+            raise HTTPException(404, "memory not found") from None
 
     @app.delete("/v1/memories/{memory_id}", status_code=204)
     def delete_memory(memory_id: str) -> None:
@@ -59,6 +94,10 @@ def create_app() -> FastAPI:
     @app.get("/v1/audit")
     def audit(recipient: str | None = None) -> list[AuditEntry]:
         return broker.audit.entries(recipient)
+
+    @app.get("/v1/audit/verify")
+    def audit_verify() -> AuditStatus:
+        return AuditStatus(entries=len(broker.audit.entries()), intact=broker.audit.verify())
 
     # --- messaging ---
 
