@@ -2,6 +2,7 @@ import asyncio
 from collections import defaultdict
 from collections.abc import AsyncIterator
 from typing import Protocol
+from uuid import uuid4
 
 from meli.messaging.models import Message
 
@@ -9,15 +10,17 @@ from meli.messaging.models import Message
 class Transport(Protocol):
     """Where messages actually travel.
 
-    The core only talks to this interface. Planned implementations:
+    The core only talks to this interface. Implementations:
     - ``InMemoryTransport``: local development and tests (below).
-    - Matrix (end-to-end encrypted, self-hostable): the first real transport.
+    - ``MatrixTransport``: a Matrix homeserver (self-hostable). End-to-end
+      encryption is the next step for it.
     External IM apps (Feishu, Telegram...) can be bridged later, but they are
     not the product's own messaging system.
     """
 
+    async def create_room(self, name: str, invite: list[str]) -> str: ...
     async def send(self, message: Message) -> None: ...
-    def history(self, room_id: str) -> list[Message]: ...
+    async def history(self, room_id: str, limit: int = 50) -> list[Message]: ...
     def subscribe(self, room_id: str) -> AsyncIterator[Message]: ...
 
 
@@ -26,13 +29,16 @@ class InMemoryTransport:
         self._history: dict[str, list[Message]] = defaultdict(list)
         self._subscribers: dict[str, list[asyncio.Queue[Message]]] = defaultdict(list)
 
+    async def create_room(self, name: str, invite: list[str]) -> str:
+        return uuid4().hex
+
     async def send(self, message: Message) -> None:
         self._history[message.room_id].append(message)
         for queue in self._subscribers[message.room_id]:
             queue.put_nowait(message)
 
-    def history(self, room_id: str) -> list[Message]:
-        return list(self._history[room_id])
+    async def history(self, room_id: str, limit: int = 50) -> list[Message]:
+        return self._history[room_id][-limit:]
 
     async def subscribe(self, room_id: str) -> AsyncIterator[Message]:
         queue: asyncio.Queue[Message] = asyncio.Queue()

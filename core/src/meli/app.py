@@ -21,7 +21,7 @@ from meli.context import (
 )
 from meli.delegation import AcpAgent, AcpError, AcpEvent
 from meli.memory import InMemoryMemoryStore, Memory, MemoryStore, SqliteMemoryStore
-from meli.messaging import InMemoryTransport, Message
+from meli.messaging import InMemoryTransport, MatrixClient, MatrixTransport, Message, Transport
 from meli.storage import Cipher, connect, load_or_create_key
 
 
@@ -64,6 +64,15 @@ class Decision(BaseModel):
     approve: list[str] = []  # pending item ids to release; the rest are denied
 
 
+class NewRoom(BaseModel):
+    name: str
+    invite: list[str] = []  # Matrix user ids
+
+
+class RoomCreated(BaseModel):
+    room_id: str
+
+
 class AuditStatus(BaseModel):
     entries: int
     intact: bool
@@ -93,7 +102,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     memories, audit_log, approvals = _build_stores(settings)
     broker = ContextBroker(audit_log)
-    transport = InMemoryTransport()
+    transports: list[Transport] = []
+
+    async def get_transport() -> Transport:
+        if transports:
+            return transports[0]
+        if settings.matrix_homeserver is None:
+            transports.append(InMemoryTransport())
+        elif settings.matrix_access_token is not None:
+            client = MatrixClient(
+                settings.matrix_homeserver,
+                settings.matrix_access_token.get_secret_value(),
+                settings.matrix_user or "",
+            )
+            transports.append(MatrixTransport(client))
+        else:
+            if not (settings.matrix_user and settings.matrix_password):
+                raise HTTPException(500, "Matrix needs an access token or a user and password")
+            client = await MatrixClient.login(
+                settings.matrix_homeserver,
+                settings.matrix_user,
+                settings.matrix_password.get_secret_value(),
+            )
+            transports.append(MatrixTransport(client))
+        return transports[0]
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -222,15 +254,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # --- messaging ---
 
+    @app.post("/v1/rooms", status_code=201)
+    async def create_room(body: NewRoom) -> RoomCreated:
+        transport = await get_transport()
+        return RoomCreated(room_id=await transport.create_room(body.name, body.invite))
+
     @app.post("/v1/rooms/{room_id}/messages", status_code=201)
     async def send_message(room_id: str, message: Message) -> Message:
         if message.room_id != room_id:
             raise HTTPException(400, "room_id mismatch")
-        await transport.send(message)
+        await (await get_transport()).send(message)
         return message
 
     @app.get("/v1/rooms/{room_id}/messages")
-    def room_history(room_id: str) -> list[Message]:
-        return transport.history(room_id)
+    async def room_history(room_id: str, limit: int = 50) -> list[Message]:
+        return await (await get_transport()).history(room_id, limit)
 
     return app

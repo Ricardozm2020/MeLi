@@ -29,7 +29,7 @@ General agent capabilities (tools, skills, scheduled tasks, model access) come f
 
 - 🛡️ **Context gateway**: every piece of data and memory has a sensitivity level (public, personal, sensitive, secret). When delegating, MeLi packages only what the task needs. Sensitive items wait for your approval, secrets never leave your machine, and every disclosure is written to an audit log.
 - 🧠 **Inspectable memory**: everything MeLi remembers can be viewed, edited and deleted, together with where it came from, so it can always answer "why do you think that?".
-- 💬 **Built-in encrypted messaging**: built on the [Matrix](https://matrix.org) protocol and self-hostable. You, your MeLi, agents like Claude Code, and your friends are equal members of one messaging system.
+- 💬 **Built-in encrypted messaging**: built on the [Matrix](https://matrix.org) protocol and self-hostable (end-to-end encryption is in progress). You, your MeLi, agents like Claude Code, and your friends are equal members of one messaging system.
 - 🖥️ **Local-first desktop app**: a Tauri 2 app. The core runs as a local process and only listens on localhost by default.
 - 🌍 **Any model, any language**: use OpenAI, Anthropic, DeepSeek, Qwen or local models through nanobot. The UI ships in English and Chinese.
 
@@ -91,7 +91,8 @@ Read more in [docs/architecture.md](docs/architecture.md) and [docs/positioning.
 - [x] Persistent, hash-chained audit log
 - [x] Context gateway v2: approval flow, relevance selection, automatic redaction
 - [x] Desktop app on live data, launches the local core
-- [ ] Matrix messaging (end-to-end encrypted)
+- [x] Matrix messaging: rooms, history and live sync, tested against a real Synapse in CI
+- [ ] End-to-end encryption for Matrix rooms
 - [x] Delegation over ACP (`POST /v1/delegations/run`), tested against a mock agent
 - [ ] Verified end to end with Claude Code and Codex
 - [ ] Mobile

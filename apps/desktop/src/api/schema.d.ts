@@ -194,6 +194,23 @@ export interface paths {
         patch: operations["update_memory_v1_memories__memory_id__patch"];
         trace?: never;
     };
+    "/v1/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Room */
+        post: operations["create_room_v1_rooms_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/rooms/{room_id}/messages": {
         parameters: {
             query?: never;
@@ -422,6 +439,16 @@ export interface components {
              */
             sent_at?: string;
         };
+        /** NewRoom */
+        NewRoom: {
+            /**
+             * Invite
+             * @default []
+             */
+            invite: string[];
+            /** Name */
+            name: string;
+        };
         /** PreviewRequest */
         PreviewRequest: {
             /** Memory Ids */
@@ -448,6 +475,11 @@ export interface components {
             item_id: string;
             /** Kind */
             kind: string;
+        };
+        /** RoomCreated */
+        RoomCreated: {
+            /** Room Id */
+            room_id: string;
         };
         /** RunRequest */
         RunRequest: {
@@ -939,9 +971,44 @@ export interface operations {
             };
         };
     };
-    room_history_v1_rooms__room_id__messages_get: {
+    create_room_v1_rooms_post: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewRoom"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    room_history_v1_rooms__room_id__messages_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
             header?: never;
             path: {
                 room_id: string;

@@ -18,6 +18,7 @@ jobs:
     outputs:
       core: ${{ steps.filter.outputs.core }}
       desktop: ${{ steps.filter.outputs.desktop }}
+      matrix: ${{ steps.filter.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -30,6 +31,11 @@ jobs:
               - '.github/workflows/ci.yml'
             desktop:
               - 'apps/desktop/**'
+              - '.github/workflows/ci.yml'
+            matrix:
+              - 'core/src/meli/messaging/**'
+              - 'core/tests/test_matrix.py'
+              - 'scripts/dev-synapse.sh'
               - '.github/workflows/ci.yml'
 
   core:
@@ -53,6 +59,27 @@ jobs:
         run: |
           uv run python -c "import json; from meli.app import create_app; from meli.config import Settings; print(json.dumps(create_app(Settings(storage='memory')).openapi(), indent=2, sort_keys=True))" > /tmp/openapi.json
           diff -u ../apps/desktop/src/api/openapi.json /tmp/openapi.json || (echo "Run scripts/gen-api.sh and commit the result" && exit 1)
+
+  # Messaging against a real Matrix homeserver (a throwaway local Synapse).
+  matrix:
+    needs: changes
+    if: needs.changes.outputs.matrix == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: core/uv.lock
+      - name: Start Synapse
+        run: scripts/dev-synapse.sh --daemon
+      - name: Matrix integration tests
+        working-directory: core
+        env:
+          MELI_MATRIX_URL: http://localhost:8008
+        run: |
+          uv sync --locked
+          uv run pytest tests/test_matrix.py -v
 
   desktop:
     needs: changes

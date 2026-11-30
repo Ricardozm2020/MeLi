@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -29,6 +30,13 @@ class Settings(BaseSettings):
     }
     # Directory delegated agents work in unless a request names another one.
     workspace_dir: Path | None = None
+
+    # Matrix homeserver for built-in messaging. Without it, messages stay in
+    # process (development). Use an access token, or a user and password.
+    matrix_homeserver: str | None = None
+    matrix_user: str | None = None
+    matrix_password: SecretStr | None = None
+    matrix_access_token: SecretStr | None = None
 
     @property
     def db_path(self) -> Path:

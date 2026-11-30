@@ -19,3 +19,4 @@ apps/desktop/src-tauri/gen/
 *.db
 .DS_Store
 *.tsbuildinfo
+.dev/

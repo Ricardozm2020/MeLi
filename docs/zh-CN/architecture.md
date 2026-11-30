@@ -27,7 +27,8 @@ core          (Python + FastAPI)
 - [x] 记忆持久化：本地 SQLite，字段级 AES-256-GCM 加密
 - [x] 审计日志持久化，哈希链防篡改（`GET /v1/audit/verify`）
 - [x] 上下文网关：审批流程、相关性挑选、自动脱敏
-- [ ] Matrix Transport（端到端加密）
+- [x] Matrix 通讯（`MatrixTransport`），用 Synapse 做集成测试（`scripts/dev-synapse.sh`）
+- [ ] 端到端加密（在 Rust 层用 vodozemac）
 - [x] ACP 客户端：权限请求默认拒绝，文件读写限制在会话目录内
 - [ ] 与 Claude Code、Codex 端到端联调
 - [x] 桌面端自动拉起核心，数据密钥存在系统钥匙串

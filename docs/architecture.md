@@ -28,7 +28,8 @@ core          (Python + FastAPI)
 - [x] Persistent memory: local SQLite, fields encrypted with AES-256-GCM
 - [x] Persistent, hash-chained audit log (`GET /v1/audit/verify`)
 - [x] Approval flow, relevance selection and redaction in the context gateway
-- [ ] Matrix transport (end-to-end encrypted)
+- [x] Matrix transport (`MatrixTransport`), integration-tested against Synapse (`scripts/dev-synapse.sh`)
+- [ ] End-to-end encryption (vodozemac in the Rust layer)
 - [x] ACP client: permission requests rejected by default, file access limited to the session directory
 - [ ] Verified end to end with Claude Code and Codex
 - [x] Desktop app launches the core; data key kept in the OS keychain

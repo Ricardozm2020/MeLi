@@ -450,6 +450,27 @@
         "title": "Message",
         "type": "object"
       },
+      "NewRoom": {
+        "properties": {
+          "invite": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Invite",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NewRoom",
+        "type": "object"
+      },
       "PreviewRequest": {
         "properties": {
           "memory_ids": {
@@ -520,6 +541,19 @@
           "count"
         ],
         "title": "RedactionNote",
+        "type": "object"
+      },
+      "RoomCreated": {
+        "properties": {
+          "room_id": {
+            "title": "Room Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "room_id"
+        ],
+        "title": "RoomCreated",
         "type": "object"
       },
       "RunRequest": {
@@ -1223,6 +1257,44 @@
         "summary": "Update Memory"
       }
     },
+    "/v1/rooms": {
+      "post": {
+        "operationId": "create_room_v1_rooms_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRoom"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Room"
+      }
+    },
     "/v1/rooms/{room_id}/messages": {
       "get": {
         "operationId": "room_history_v1_rooms__room_id__messages_get",
@@ -1234,6 +1306,16 @@
             "schema": {
               "title": "Room Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
