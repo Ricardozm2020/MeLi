@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest an idea or a use case
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem or use case
+      description: What are you trying to do? Real situations help most.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like to happen
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Privacy impact
+      description: Would this send or store personal data anywhere new?

@@ -127,7 +127,7 @@ pnpm tauri dev
 
 ## 🤝 参与贡献
 
-项目刚起步，非常欢迎在 Issue 里讨论想法和需求。提交代码前请阅读 [CONTRIBUTING.md](docs/zh-CN/CONTRIBUTING.md)。
+项目刚起步，非常欢迎在 Issue 里讨论想法和需求。提交代码前请阅读 [CONTRIBUTING.md](docs/zh-CN/CONTRIBUTING.md)，安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。
 
 ## 🙏 致谢
 

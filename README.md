@@ -127,7 +127,7 @@ pnpm tauri dev
 
 ## 🤝 Contributing
 
-MeLi has just started, and ideas and use cases are very welcome in Issues. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before sending code.
+MeLi has just started, and ideas and use cases are very welcome in Issues. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before sending code, and report security issues privately as described in [SECURITY.md](SECURITY.md).
 
 ## 🙏 Acknowledgements
 
