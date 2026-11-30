@@ -34,5 +34,5 @@ core          (Python + FastAPI)
 - [ ] Verified end to end with Claude Code and Codex
 - [x] Desktop app launches the core; data key kept in the OS keychain
 - [x] TypeScript client generated from OpenAPI (`scripts/gen-api.sh`, checked in CI)
-- [ ] Bundle the core with the desktop app (no Python needed by users)
+- [x] Core bundled into the desktop app as a PyInstaller sidecar (`scripts/build-core-sidecar.sh`, `Desktop bundle` workflow)
 - [x] Desktop UI prototype (sample data, English and Chinese)

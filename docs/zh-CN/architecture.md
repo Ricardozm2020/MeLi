@@ -33,5 +33,5 @@ core          (Python + FastAPI)
 - [ ] 与 Claude Code、Codex 端到端联调
 - [x] 桌面端自动拉起核心，数据密钥存在系统钥匙串
 - [x] 由 OpenAPI 生成 TypeScript 客户端（`scripts/gen-api.sh`，CI 检查）
-- [ ] 把核心打包进桌面端（用户无需安装 Python）
+- [x] 核心用 PyInstaller 打包为桌面端 sidecar（`scripts/build-core-sidecar.sh`、`Desktop bundle` 工作流）
 - [x] 桌面端界面原型（示例数据）

@@ -20,3 +20,4 @@ apps/desktop/src-tauri/gen/
 .DS_Store
 *.tsbuildinfo
 .dev/
+apps/desktop/src-tauri/binaries/

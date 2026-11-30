@@ -96,6 +96,7 @@ Read more in [docs/architecture.md](docs/architecture.md) and [docs/positioning.
 - [ ] End-to-end encryption for Matrix rooms
 - [x] Delegation over ACP (`POST /v1/delegations/run`), tested against a mock agent
 - [ ] Verified end to end with Claude Code and Codex
+- [x] Installable desktop app with the core bundled (no Python needed); built by the "Desktop bundle" workflow
 - [ ] Mobile
 
 ## 🚀 Run locally
@@ -116,6 +117,13 @@ uv run meli                # API docs at http://127.0.0.1:8765/docs
 cd apps/desktop
 pnpm install
 pnpm tauri dev
+```
+
+To build an installer with the core bundled (no Python needed by users):
+
+```bash
+scripts/build-core-sidecar.sh
+cd apps/desktop && pnpm tauri build --config src-tauri/tauri.bundle.conf.json
 ```
 
 ## 📁 Layout

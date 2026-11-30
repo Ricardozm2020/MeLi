@@ -39,8 +39,9 @@ pub fn core_is_running() -> bool {
 /// The command that starts the core.
 ///
 /// `MELI_CORE_CMD` overrides it. Debug builds run the checked-out core with
-/// uv; release builds expect a `meli` executable on PATH (a bundled sidecar
-/// comes later).
+/// uv. Release builds run the bundled `meli-core` sidecar that sits next to
+/// the app's executable (see `scripts/build-core-sidecar.sh`), falling back
+/// to `meli` on PATH.
 fn core_command() -> Command {
     if let Ok(cmd) = std::env::var("MELI_CORE_CMD") {
         let mut parts = cmd.split_whitespace();
@@ -54,7 +55,14 @@ fn core_command() -> Command {
         c.arg("run").arg("--project").arg(core_dir).arg("meli");
         return c;
     }
-    Command::new("meli")
+    let sidecar = std::env::current_exe().ok().and_then(|exe| {
+        exe.parent()
+            .map(|dir| dir.join(format!("meli-core{}", std::env::consts::EXE_SUFFIX)))
+    });
+    match sidecar {
+        Some(path) if path.exists() => Command::new(path),
+        _ => Command::new("meli"),
+    }
 }
 
 /// Start the core unless one is already listening. Returns the child we own.
@@ -62,9 +70,16 @@ pub fn ensure_core() -> Result<Option<Child>, String> {
     if core_is_running() {
         return Ok(None);
     }
-    let key = data_key()?;
-    let child = core_command()
-        .env("MELI_DATA_KEY", key)
+    let mut cmd = core_command();
+    match data_key() {
+        Ok(key) => {
+            cmd.env("MELI_DATA_KEY", key);
+        }
+        // No usable keychain (e.g. Linux without a Secret Service). The core
+        // then keeps its key in a file only the current user can read.
+        Err(err) => eprintln!("OS keychain unavailable, using the core's key file: {err}"),
+    }
+    let child = cmd
         .spawn()
         .map_err(|e| format!("could not start the MeLi core: {e}"))?;
     Ok(Some(child))

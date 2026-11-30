@@ -96,6 +96,7 @@ sequenceDiagram
 - [ ] Matrix 房间端到端加密
 - [x] 通过 ACP 委派外部 Agent（`POST /v1/delegations/run`），用模拟 Agent 测试
 - [ ] 与 Claude Code、Codex 端到端联调
+- [x] 可安装的桌面端，内置核心（用户无需安装 Python），由 Desktop bundle 工作流构建
 - [ ] 手机端
 
 ## 🚀 本地运行
@@ -116,6 +117,13 @@ uv run meli                # API 文档：http://127.0.0.1:8765/docs
 cd apps/desktop
 pnpm install
 pnpm tauri dev
+```
+
+构建内置核心的安装包（用户无需安装 Python）：
+
+```bash
+scripts/build-core-sidecar.sh
+cd apps/desktop && pnpm tauri build --config src-tauri/tauri.bundle.conf.json
 ```
 
 ## 📁 目录
