@@ -28,3 +28,4 @@ core          (Python + FastAPI)
 - [ ] ACP 委派：Claude Code、Codex
 - [ ] 桌面端拉起 Python 核心（sidecar）
 - [ ] 由 OpenAPI 生成 TypeScript 客户端
+- [x] 桌面端界面原型（示例数据）

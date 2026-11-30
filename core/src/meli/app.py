@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from meli import __version__
@@ -15,6 +16,13 @@ class PreviewRequest(BaseModel):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="meli core", version=__version__)
+    # Only the desktop app (Tauri webview, or Vite in development) may call the core.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:1420", "tauri://localhost", "http://tauri.localhost"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     memories = InMemoryMemoryStore()
     broker = ContextBroker()
     transport = InMemoryTransport()
