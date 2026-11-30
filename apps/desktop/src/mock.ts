@@ -5,6 +5,7 @@ import type { Locale } from "./i18n";
 export type Sensitivity = 0 | 1 | 2 | 3;
 export type Participant = { id: string; name: string; kind: "human" | "agent"; avatar: string };
 export type ContextItem = { id: string; content: string; sensitivity: Sensitivity; source: string };
+
 export type ChatItem =
   | { kind: "message"; id: string; sender: string; body: string; time: string }
   | {

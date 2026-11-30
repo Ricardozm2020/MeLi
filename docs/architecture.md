@@ -20,14 +20,17 @@ core          (Python + FastAPI)
 - **Policy is separate from relevance**: `ContextBroker` only enforces the privacy policy; choosing which context a task needs is a separate step.
 - **Nothing is sent until approved**: if any context is pending approval, `delegate()` does not call the external agent.
 - **Localhost only**: the core binds to `127.0.0.1` by default, and CORS only allows the desktop app's origins.
-- **The Rust layer owns local secrets**: launching the core, the OS keychain, and messaging encryption.
+- **The Rust layer owns local secrets**: it launches the core and keeps the data key in the OS keychain (passed to the core as `MELI_DATA_KEY`); messaging encryption will live here too.
+- **Encrypted at rest, field by field**: memory content, evidence, tags, audit bodies and approval requests are AES-256-GCM encrypted with the row id as associated data; only ids, sensitivity levels and timestamps are in clear.
 
 ## Roadmap
 
-- [ ] Persistent memory: local SQLite, encrypted at rest
-- [ ] Persistent audit log and an audit browser in the desktop app
+- [x] Persistent memory: local SQLite, fields encrypted with AES-256-GCM
+- [x] Persistent, hash-chained audit log (`GET /v1/audit/verify`)
+- [x] Approval flow, relevance selection and redaction in the context gateway
 - [ ] Matrix transport (end-to-end encrypted)
 - [ ] Delegation over ACP: Claude Code, Codex
-- [ ] Desktop app launches the core as a sidecar
-- [ ] TypeScript client generated from OpenAPI
+- [x] Desktop app launches the core; data key kept in the OS keychain
+- [x] TypeScript client generated from OpenAPI (`scripts/gen-api.sh`, checked in CI)
+- [ ] Bundle the core with the desktop app (no Python needed by users)
 - [x] Desktop UI prototype (sample data, English and Chinese)

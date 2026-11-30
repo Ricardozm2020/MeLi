@@ -1,16 +1,39 @@
-import { useEffect, useState } from "react";
-import { health } from "./api";
+import { useState } from "react";
 import { detectLocale, strings } from "./i18n";
-import { type ChatItem, type ContextItem, mock } from "./mock";
+import { type ChatItem, type ContextItem, type MemoryItem, mock } from "./mock";
+import { useCore } from "./useCore";
 
 const locale = detectLocale();
 const t = strings[locale];
-const data = mock[locale];
+const sample = mock[locale];
+const participants = sample.participants;
+// ?demo shows the sample data (used for README screenshots).
+const demo = new URLSearchParams(window.location.search).has("demo");
+
+type CardModel = Extract<ChatItem, { kind: "context" }> & {
+  recipientName: string;
+  redactions?: number;
+  onApprove?: () => void;
+  onSendAllowed?: () => void;
+};
+
+type AuditRow = {
+  id: string;
+  time: string;
+  recipient: string;
+  task: string;
+  shared: number;
+  pending: number;
+  withheld: number;
+};
 
 function Avatar({ id, size = 36 }: { id: string; size?: number }) {
-  const p = data.participants[id];
+  const p = participants[id];
   return (
-    <span className={`avatar ${p.kind} av-${id}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}>
+    <span
+      className={`avatar ${p.kind} av-${id}`}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
+    >
       {p.avatar}
     </span>
   );
@@ -30,40 +53,49 @@ function ContextRow({ item }: { item: ContextItem }) {
   );
 }
 
-function ChatEntry({ item }: { item: ChatItem }) {
-  if (item.kind === "context") {
-    return (
-      <div className="context-card">
-        <div className="context-head">
-          <span className="shield">◆</span>
-          <div>
-            <div className="context-title">{t.gatewayTo(data.participants[item.recipient].name)}</div>
-            <div className="context-task">
-              {t.task}: {item.task}
-            </div>
+function ContextCard({ card }: { card: CardModel }) {
+  const groups: [string, string, ContextItem[]][] = [
+    ["", t.willShare, card.shared],
+    ["pending", t.needsApproval, card.pending],
+    ["withheld", t.neverLeaves, card.withheld],
+  ];
+  return (
+    <div className="context-card">
+      <div className="context-head">
+        <span className="shield">◆</span>
+        <div>
+          <div className="context-title">{t.gatewayTo(card.recipientName)}</div>
+          <div className="context-task">
+            {t.task}: {card.task}
           </div>
         </div>
-        <div className="context-group">
-          <div className="group-label">{t.willShare}</div>
-          <ul>{item.shared.map((i) => <ContextRow key={i.id} item={i} />)}</ul>
-        </div>
-        <div className="context-group pending">
-          <div className="group-label">{t.needsApproval}</div>
-          <ul>{item.pending.map((i) => <ContextRow key={i.id} item={i} />)}</ul>
-        </div>
-        <div className="context-group withheld">
-          <div className="group-label">{t.neverLeaves}</div>
-          <ul>{item.withheld.map((i) => <ContextRow key={i.id} item={i} />)}</ul>
-        </div>
-        <div className="context-actions">
-          <button className="primary">{t.approve}</button>
-          <button>{t.sendAllowed}</button>
-          <span className="audit-note">{t.auditNote}</span>
-        </div>
       </div>
-    );
-  }
-  const p = data.participants[item.sender];
+      {groups
+        .filter(([, , items]) => items.length > 0)
+        .map(([cls, label, items]) => (
+          <div key={label} className={`context-group ${cls}`}>
+            <div className="group-label">{label}</div>
+            <ul>
+              {items.map((i) => (
+                <ContextRow key={i.id} item={i} />
+              ))}
+            </ul>
+          </div>
+        ))}
+      {card.redactions ? <div className="redaction-note">{t.redacted(card.redactions)}</div> : null}
+      <div className="context-actions">
+        <button className="primary" onClick={card.onApprove}>
+          {t.approve}
+        </button>
+        <button onClick={card.onSendAllowed}>{t.sendAllowed}</button>
+        <span className="audit-note">{t.auditNote}</span>
+      </div>
+    </div>
+  );
+}
+
+function Message({ item }: { item: Extract<ChatItem, { kind: "message" }> }) {
+  const p = participants[item.sender];
   const mine = item.sender === "me";
   return (
     <div className={`msg ${mine ? "mine" : ""}`}>
@@ -82,17 +114,107 @@ function ChatEntry({ item }: { item: ChatItem }) {
   );
 }
 
+function MemoryCard({
+  memory,
+  onSave,
+  onDelete,
+}: {
+  memory: MemoryItem;
+  onSave?: (content: string) => void;
+  onDelete?: () => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  if (draft !== null) {
+    return (
+      <li>
+        <textarea className="memory-edit" value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <div className="memory-meta">
+          <span className="memory-actions">
+            <a onClick={() => (onSave?.(draft), setDraft(null))}>{t.save}</a> ·{" "}
+            <a onClick={() => setDraft(null)}>{t.cancel}</a>
+          </span>
+        </div>
+      </li>
+    );
+  }
+  return (
+    <li>
+      <div className="memory-text">{memory.content}</div>
+      <div className="memory-meta">
+        <Chip level={memory.sensitivity} />
+        <span>
+          {t.source}: {memory.source}
+        </span>
+        <span className="memory-actions">
+          <a onClick={() => setDraft(memory.content)}>{t.edit}</a> ·{" "}
+          <a onClick={onDelete}>{t.delete}</a>
+        </span>
+      </div>
+    </li>
+  );
+}
+
+function clock(iso: string) {
+  return new Date(iso).toLocaleTimeString(locale === "zh" ? "zh-CN" : "en", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function App() {
-  const [core, setCore] = useState<"on" | "off" | "wait">("wait");
+  const coreState = useCore();
+  const live = !demo && coreState.status === "on";
+  const statusKey = demo ? "on" : coreState.status;
 
-  useEffect(() => {
-    document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
-    health()
-      .then(() => setCore("on"))
-      .catch(() => setCore("off"));
-  }, []);
+  const toItem = (i: { id?: string; content: string; sensitivity: number; source: string }) =>
+    ({
+      ...i,
+      id: i.id ?? i.content,
+      sensitivity: i.sensitivity as 0 | 1 | 2 | 3,
+      source: i.source.startsWith("memory:") ? t.memorySource : i.source,
+    }) as ContextItem;
 
-  const room = data.rooms[0];
+  const memories: (MemoryItem & { live?: boolean })[] = live
+    ? coreState.memories.map((m) => ({
+        id: m.id!,
+        content: m.content,
+        sensitivity: m.sensitivity as 0 | 1 | 2 | 3,
+        source: m.evidence?.length ? m.evidence.join(", ") : t.manual,
+        live: true,
+      }))
+    : sample.memories;
+
+  const audit: AuditRow[] = live
+    ? coreState.audit.slice(0, 6).map((a, n) => ({
+        id: String(n),
+        time: clock(a.at!),
+        recipient: a.recipient,
+        task: a.task,
+        shared: a.shared.length,
+        pending: a.pending_approval.length,
+        withheld: a.withheld.length,
+      }))
+    : sample.audit;
+
+  const cards: CardModel[] = live
+    ? coreState.pending
+        .filter((r) => r.package)
+        .map((r) => ({
+          kind: "context" as const,
+          id: r.id!,
+          recipient: r.recipient.name,
+          recipientName: r.recipient.name,
+          task: r.task,
+          shared: r.package!.shared.map(toItem),
+          pending: r.package!.pending_approval.map(toItem),
+          withheld: r.package!.withheld.map(toItem),
+          redactions: (r.package!.redactions ?? []).reduce((n, x) => n + x.count, 0),
+          onApprove: () => void coreState.decide(r.id!, r.pending_ids),
+          onSendAllowed: () => void coreState.decide(r.id!, []),
+        }))
+    : [];
+
+  const room = sample.rooms[0];
 
   return (
     <div className="shell">
@@ -110,7 +232,7 @@ export function App() {
         </nav>
         <div className="section-label">{t.rooms}</div>
         <ul className="rooms">
-          {data.rooms.map((r) => (
+          {sample.rooms.map((r) => (
             <li key={r.id} className={r.active ? "active" : ""}>
               <span className="room-name">{r.name}</span>
               {r.unread > 0 && <span className="badge">{r.unread}</span>}
@@ -120,7 +242,7 @@ export function App() {
         <div className="e2ee">
           <span className="dot" /> {t.e2ee}
         </div>
-        <div className={`core-status ${core}`}>{t.core[core]}</div>
+        <div className={`core-status ${statusKey}`}>{t.core[statusKey]}</div>
       </aside>
 
       <main className="room">
@@ -135,10 +257,26 @@ export function App() {
             ))}
           </div>
         </header>
+        {!demo && coreState.status === "off" && <div className="sample-banner">{t.sample}</div>}
         <div className="timeline">
-          {data.chat.map((c) => (
-            <ChatEntry key={c.id} item={c} />
-          ))}
+          {live ? (
+            cards.length ? (
+              cards.map((c) => <ContextCard key={c.id} card={c} />)
+            ) : (
+              <div className="empty">{t.emptyTimeline}</div>
+            )
+          ) : (
+            sample.chat.map((c) =>
+              c.kind === "message" ? (
+                <Message key={c.id} item={c} />
+              ) : (
+                <ContextCard
+                  key={c.id}
+                  card={{ ...c, recipientName: participants[c.recipient].name }}
+                />
+              ),
+            )
+          )}
         </div>
         <footer className="composer">
           <span className="placeholder">{t.composer}</span>
@@ -153,17 +291,14 @@ export function App() {
             <a>{t.all}</a>
           </div>
           <ul className="memories">
-            {data.memories.map((m) => (
-              <li key={m.id}>
-                <div className="memory-text">{m.content}</div>
-                <div className="memory-meta">
-                  <Chip level={m.sensitivity} />
-                  <span>
-                    {t.source}: {m.source}
-                  </span>
-                  <span className="memory-actions">{t.editDelete}</span>
-                </div>
-              </li>
+            {memories.length === 0 && <li className="empty">{t.emptyMemories}</li>}
+            {memories.map((m) => (
+              <MemoryCard
+                key={m.id}
+                memory={m}
+                onSave={m.live ? (c) => void coreState.updateMemory(m.id, c) : undefined}
+                onDelete={m.live ? () => void coreState.deleteMemory(m.id) : undefined}
+              />
             ))}
           </ul>
         </section>
@@ -173,7 +308,8 @@ export function App() {
             <a>{t.auditLink}</a>
           </div>
           <ul className="audit">
-            {data.audit.map((a) => (
+            {audit.length === 0 && <li className="empty">{t.emptyAudit}</li>}
+            {audit.map((a) => (
               <li key={a.id}>
                 <div className="audit-top">
                   <strong>{a.recipient}</strong>

@@ -87,11 +87,12 @@ Read more in [docs/architecture.md](docs/architecture.md) and [docs/positioning.
 
 - [x] Core skeleton: context gateway, memory, message model, delegation interface, nanobot adapter
 - [x] Desktop UI prototype (English and Chinese)
-- [ ] Persistent memory: local SQLite, encrypted at rest
-- [ ] Persistent audit log and an audit browser
+- [x] Persistent memory: local SQLite, encrypted at rest (AES-256-GCM, key in the OS keychain)
+- [x] Persistent, hash-chained audit log
+- [x] Context gateway v2: approval flow, relevance selection, automatic redaction
+- [x] Desktop app on live data, launches the local core
 - [ ] Matrix messaging (end-to-end encrypted)
 - [ ] Delegation to Claude Code and Codex over ACP
-- [ ] Desktop app launches the local core
 - [ ] Mobile
 
 ## 🚀 Run locally

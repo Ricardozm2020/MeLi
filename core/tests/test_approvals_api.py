@@ -50,3 +50,20 @@ def test_approval_flow_partial(client):
 
 def test_unknown_approval_is_404(client):
     assert client.post("/v1/approvals/nope/decision", json={}).status_code == 404
+
+
+def test_pending_approval_carries_its_package(client):
+    _add(client, "Backend hosting budget is 50 USD a month, mail me@example.com", 2)
+    plan = client.post(
+        "/v1/delegations/prepare",
+        json={"task": "backend hosting", "recipient": {"name": "codex"}},
+    ).json()
+    got = client.get(f"/v1/approvals/{plan['approval']['id']}").json()
+    assert got["package"]["pending_approval"][0]["content"].startswith("Backend hosting")
+    decided = client.post(
+        f"/v1/approvals/{got['id']}/decision", json={"approve": got["pending_ids"]}
+    ).json()
+    shared = decided["package"]["shared"][0]["content"]
+    assert "example.com" not in shared  # redacted once approved
+    assert client.get(f"/v1/approvals/{got['id']}").json()["status"] == "approved"
+    assert client.get("/v1/approvals/nope").status_code == 404

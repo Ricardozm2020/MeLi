@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
-from meli.context.broker import Recipient
+from meli.context.broker import ContextPackage, Recipient
 from meli.storage.crypto import Cipher
 
 
@@ -31,6 +31,9 @@ class ApprovalRequest(BaseModel):
     approved_ids: list[str] = []
     denied_ids: list[str] = []
     decided_at: datetime | None = None
+    # What the user is deciding on (shared items already redacted). Kept so the
+    # UI can show the request without re-running the broker.
+    package: ContextPackage | None = None
 
     def decide(self, approve: set[str]) -> "ApprovalRequest":
         approved = [i for i in self.pending_ids if i in approve]

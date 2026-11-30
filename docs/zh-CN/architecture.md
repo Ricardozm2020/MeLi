@@ -24,10 +24,12 @@ core          (Python + FastAPI)
 
 ## 路线图
 
-- [ ] 记忆持久化：本地 SQLite，静态加密
-- [ ] 审计日志持久化与桌面端浏览界面
+- [x] 记忆持久化：本地 SQLite，字段级 AES-256-GCM 加密
+- [x] 审计日志持久化，哈希链防篡改（`GET /v1/audit/verify`）
+- [x] 上下文网关：审批流程、相关性挑选、自动脱敏
 - [ ] Matrix Transport（端到端加密）
 - [ ] ACP 委派：Claude Code、Codex
-- [ ] 桌面端拉起 Python 核心（sidecar）
-- [ ] 由 OpenAPI 生成 TypeScript 客户端
+- [x] 桌面端自动拉起核心，数据密钥存在系统钥匙串
+- [x] 由 OpenAPI 生成 TypeScript 客户端（`scripts/gen-api.sh`，CI 检查）
+- [ ] 把核心打包进桌面端（用户无需安装 Python）
 - [x] 桌面端界面原型（示例数据）

@@ -137,9 +137,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 recipient=req.recipient,
                 candidate_ids=[i.id for i in selected],
                 pending_ids=[i.id for i in package.pending_approval],
+                package=package,
             )
         )
         return DelegationPlan(package=package, approval=approval)
+
+    @app.get("/v1/approvals/{approval_id}")
+    def get_approval(approval_id: str) -> ApprovalRequest:
+        req = approvals.get(approval_id)
+        if req is None:
+            raise HTTPException(404, "approval not found")
+        return req
 
     @app.get("/v1/approvals")
     def list_approvals(status: ApprovalStatus | None = None) -> list[ApprovalRequest]:
@@ -152,12 +160,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(404, "approval not found")
         if req.status != ApprovalStatus.PENDING:
             raise HTTPException(409, f"already {req.status.value}")
-        req = approvals.save(req.decide(set(body.approve)))
+        req = req.decide(set(body.approve))
         wanted = set(req.candidate_ids)
         candidates = [m.as_context() for m in memories.list() if m.id in wanted]
         package = broker.prepare(
             req.task, req.recipient, candidates, set(req.approved_ids), set(req.denied_ids)
         )
+        req = approvals.save(req.model_copy(update={"package": package}))
         return DelegationPlan(package=package, approval=req)
 
     @app.get("/v1/audit")

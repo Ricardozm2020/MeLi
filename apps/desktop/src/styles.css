@@ -137,3 +137,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .audit-counts .no { color: var(--red); }
 .memory-meta span { white-space: nowrap; }
 .memory-meta span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sample-banner { margin: 12px 24px 0; padding: 8px 12px; border-radius: 8px; font-size: 12px; background: var(--amber-soft); color: var(--amber); }
+.empty { color: var(--muted); font-size: 13px; border: none !important; }
+.timeline .empty { margin: auto; }
+.memory-actions a { cursor: pointer; }
+.memory-edit { width: 100%; min-height: 60px; font: inherit; font-size: 13px; border: 1px solid var(--border); border-radius: 6px; padding: 6px; background: var(--bg); color: var(--text); }
+.redaction-note { font-size: 11px; color: var(--muted); margin-top: 6px; }

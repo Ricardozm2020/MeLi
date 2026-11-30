@@ -26,6 +26,7 @@ jobs:
           filters: |
             core:
               - 'core/**'
+              - 'apps/desktop/src/api/openapi.json'
               - '.github/workflows/ci.yml'
             desktop:
               - 'apps/desktop/**'
@@ -48,6 +49,10 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
+      - name: Desktop API schema is up to date
+        run: |
+          uv run python -c "import json; from meli.app import create_app; from meli.config import Settings; print(json.dumps(create_app(Settings(storage='memory')).openapi(), indent=2, sort_keys=True))" > /tmp/openapi.json
+          diff -u ../apps/desktop/src/api/openapi.json /tmp/openapi.json || (echo "Run scripts/gen-api.sh and commit the result" && exit 1)
 
   desktop:
     needs: changes
@@ -67,12 +72,16 @@ jobs:
           cache: pnpm
           cache-dependency-path: apps/desktop/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Generated API types are up to date
+        run: |
+          pnpm exec openapi-typescript src/api/openapi.json -o /tmp/schema.d.ts
+          diff -u src/api/schema.d.ts /tmp/schema.d.ts || (echo "Run scripts/gen-api.sh and commit the result" && exit 1)
       - run: pnpm build
       # Only what `cargo check` needs to link against WebKitGTK; no recommends.
       - name: Install Tauri system dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev
+          sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev
       - uses: dtolnay/rust-toolchain@stable
       # Caches ~/.cargo and the target dir, keyed on Cargo.lock. This is the big win:
       # dependencies are compiled once and reused until Cargo.lock changes.
