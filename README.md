@@ -77,11 +77,11 @@ sequenceDiagram
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-    <img src="docs/images/architecture-light.png" alt="MeLi architecture: desktop app, Python core (runtime, messaging, memory, context gateway, delegation), models, external agents, Matrix" width="900">
+    <img src="docs/images/architecture-light.png" alt="MeLi overall architecture: your data sources flow through connectors into the information network and memory inside the local core; everything that leaves goes through the context gateway to models, external agents (ACP) and Matrix rooms" width="900">
   </picture>
 </p>
 
-Read more in [docs/architecture.md](docs/architecture.md) and [docs/positioning.md](docs/positioning.md).
+Read more in [docs/architecture.md](docs/architecture.md) (including the context gateway in detail) and [docs/positioning.md](docs/positioning.md).
 
 ## 🗺️ Roadmap
 

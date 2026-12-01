@@ -2,6 +2,13 @@
 
 [简体中文](zh-CN/architecture.md)
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/architecture-dark.png">
+    <img src="images/architecture-light.png" alt="MeLi overall architecture" width="900">
+  </picture>
+</p>
+
 ```
 apps/desktop  (Tauri 2: Rust + React/TypeScript)
    │  HTTP / WebSocket on 127.0.0.1
@@ -13,6 +20,17 @@ core          (Python + FastAPI)
    ├── delegation/   hands tasks to external agents over ACP (Claude Code, Codex, ...)
    └── messaging/    one message model for humans and agents + Transport abstraction (Matrix first)
 ```
+
+## Context gateway
+
+Everything that leaves MeLi, whether to a model, an external agent or a room, goes through the context gateway. It assigns each item one of four sensitivity levels, packs only the minimal context a task needs, asks for your approval before anything sensitive is shared, and writes every disclosure to the audit log.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/context-gateway-dark.png">
+    <img src="images/context-gateway-light.png" alt="MeLi context gateway: messaging and memory feed the context gateway, which hands only approved, minimal context to delegation and external agents" width="900">
+  </picture>
+</p>
 
 ## Key decisions
 

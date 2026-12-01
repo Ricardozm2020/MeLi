@@ -77,11 +77,11 @@ sequenceDiagram
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.zh-CN.png">
-    <img src="docs/images/architecture-light.zh-CN.png" alt="MeLi 架构：桌面端、Python 核心（运行时、通讯、记忆、上下文网关、委派）、模型、外部 Agent、Matrix" width="900">
+    <img src="docs/images/architecture-light.zh-CN.png" alt="MeLi 全局架构：你的数据来源经连接器进入本地核心的个人信息网络和记忆，所有外发都经过上下文网关，再到模型、外部 Agent（ACP）和 Matrix 房间" width="900">
   </picture>
 </p>
 
-详见 [架构说明](docs/zh-CN/architecture.md) 和 [产品定位](docs/zh-CN/positioning.md)。
+详见 [架构说明](docs/zh-CN/architecture.md)（含上下文网关详图）和 [产品定位](docs/zh-CN/positioning.md)。
 
 ## 🗺️ 路线图
 

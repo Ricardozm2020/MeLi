@@ -2,6 +2,13 @@
 
 [English](../architecture.md)
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/architecture-dark.zh-CN.png">
+    <img src="../images/architecture-light.zh-CN.png" alt="MeLi 全局架构" width="900">
+  </picture>
+</p>
+
 ```
 apps/desktop  (Tauri 2: Rust + React/TypeScript)
    │  HTTP / WebSocket on 127.0.0.1
@@ -13,6 +20,17 @@ core          (Python + FastAPI)
    ├── delegation/   通过 ACP 把任务委派给外部 Agent（Claude Code、Codex 等）
    └── messaging/    统一消息模型 + Transport 抽象（Matrix 为第一个实现）
 ```
+
+## 上下文网关
+
+所有离开 MeLi 的内容，不管是发给模型、外部 Agent 还是房间，都要经过上下文网关。它给每条内容标上四级敏感度之一，只打包任务需要的最小上下文，敏感内容外发前请你批准，每次外发都写进审计日志。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/context-gateway-dark.zh-CN.png">
+    <img src="../images/context-gateway-light.zh-CN.png" alt="MeLi 上下文网关：通讯和记忆进入上下文网关，只有批准过的最小上下文才交给委派和外部 Agent" width="900">
+  </picture>
+</p>
 
 ## 关键设计
 
