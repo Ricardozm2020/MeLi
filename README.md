@@ -130,7 +130,7 @@ cd apps/desktop && pnpm tauri build --config src-tauri/tauri.bundle.conf.json
 |---|---|
 | [`core/`](core) | Python + FastAPI core |
 | [`apps/desktop/`](apps/desktop) | Desktop app (Tauri 2 + React/TypeScript) |
-| [`docs/`](docs) | Positioning, architecture, and the sources of the README images (`docs/design/`) |
+| [`docs/`](docs) | Translations and the sources of the README images (`docs/design/`) |
 
 ## 🤝 Contributing
 

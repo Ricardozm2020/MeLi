@@ -6,11 +6,15 @@ import json
 import sqlite3
 from pathlib import Path
 
+from cryptography.exceptions import InvalidTag
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.testclient import TestClient
 
 from meli.app import create_app
 from meli.config import Settings
-from meli.storage import db
+from meli.context import ApprovalRequest, Recipient, SqliteApprovalStore
+from meli.memory import Memory, SqliteMemoryStore
+from meli.storage import Cipher, db, load_or_create_key
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "meli"
 
@@ -42,15 +46,30 @@ def test_only_the_runtime_package_touches_nanobot():
 
 def test_policy_does_not_depend_on_relevance():
     # ContextBroker enforces policy only; choosing context is a separate step.
-    assert not any("relevance" in n for n in _imports(SRC / "context" / "broker.py"))
+    tree = ast.parse((SRC / "context" / "broker.py").read_text())
+    used = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            used.add(node.module or "")
+            used.update(a.name for a in node.names)
+        elif isinstance(node, ast.Import):
+            used.update(a.name for a in node.names)
+    assert not {n for n in used if "relevance" in n or n == "select_relevant"}
 
 
 def test_core_listens_on_localhost_by_default():
     assert Settings().host == "127.0.0.1"
 
 
+DESKTOP_ORIGINS = {"http://localhost:1420", "tauri://localhost", "http://tauri.localhost"}
+
+
 def test_only_desktop_origins_may_call_the_core():
-    client = TestClient(create_app(Settings(storage="memory")))
+    app = create_app(Settings(storage="memory"))
+    [cors] = [m for m in app.user_middleware if m.cls is CORSMiddleware]
+    assert set(cors.kwargs["allow_origins"]) == DESKTOP_ORIGINS
+    assert cors.kwargs.get("allow_origin_regex") is None
+    client = TestClient(app)
 
     def preflight(origin: str) -> str | None:
         r = client.options(
@@ -59,7 +78,7 @@ def test_only_desktop_origins_may_call_the_core():
         )
         return r.headers.get("access-control-allow-origin")
 
-    for allowed in ("http://localhost:1420", "tauri://localhost", "http://tauri.localhost"):
+    for allowed in DESKTOP_ORIGINS:
         assert preflight(allowed) == allowed
     assert preflight("https://evil.example") is None
 
@@ -81,6 +100,38 @@ def test_only_allowlisted_columns_are_stored_in_clear():
         cols = conn.execute(f"PRAGMA table_info({table})").fetchall()
         clear[table] = {c[1] for c in cols if c[2].upper() != "BLOB"}
     assert clear == CLEAR_COLUMNS
+
+
+def test_ciphertext_cannot_be_moved_to_another_row(tmp_path):
+    # Every encrypted field is bound to its row id, so swapping blobs between
+    # rows in the database file is detected instead of silently decrypted.
+    conn = db.connect(tmp_path / "m.db")
+    cipher = Cipher(load_or_create_key(tmp_path))
+    memories = SqliteMemoryStore(conn, cipher)
+    a, b = memories.add(Memory(content="a")), memories.add(Memory(content="b"))
+    approvals = SqliteApprovalStore(conn, cipher)
+    reqs = [
+        approvals.save(
+            ApprovalRequest(task=t, recipient=Recipient(name="x"), candidate_ids=[], pending_ids=[])
+        )
+        for t in ("t1", "t2")
+    ]
+    with conn:
+        conn.execute(
+            "UPDATE memories SET content = (SELECT content FROM memories WHERE id = ?)"
+            " WHERE id = ?",
+            (b.id, a.id),
+        )
+        conn.execute(
+            "UPDATE approvals SET body = (SELECT body FROM approvals WHERE id = ?) WHERE id = ?",
+            (reqs[1].id, reqs[0].id),
+        )
+    for read in (lambda: memories.get(a.id), lambda: approvals.get(reqs[0].id)):
+        try:
+            read()
+        except InvalidTag:
+            continue
+        raise AssertionError("a ciphertext moved to another row was accepted")
 
 
 # Applied migrations are frozen: existing databases already ran them.

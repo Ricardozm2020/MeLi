@@ -6,6 +6,7 @@ Checks every `backticked` reference in tracked *.md files:
   - API routes ("GET /v1/..." or "/v1/...") must be in the OpenAPI schema
   - MELI_* environment variables must be core settings
   - CamelCase identifiers must appear in the source
+and every relative Markdown/HTML link must point at an existing file.
 """
 
 import json
@@ -16,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SPAN = re.compile(r"`([^`\n]+)`")
+LINK = re.compile(r"\]\(([^)\s]+)\)|(?:src|srcset|href)=\"([^\"]+)\"")
 ROUTE = re.compile(r"^(?:(GET|POST|PUT|PATCH|DELETE) )?(/v1/\S*)$")
 ENV = re.compile(r"^MELI_[A-Z_]+$")
 IDENT = re.compile(r"^[A-Z][a-z]+(?:[A-Z][a-z0-9]*)+$")
@@ -40,7 +42,7 @@ def main() -> int:
         for path, ops in schema["paths"].items()
         for method in ops
     }
-    source = "\n".join(p.read_text() for p in tracked("core/src", "apps/desktop/src", "scripts"))
+    source = "\n".join(p.read_text(errors="ignore") for p in tracked("core/src", "apps/desktop/src", "scripts"))
     settings = (ROOT / "core/src/meli/config.py").read_text()
 
     errors = []
@@ -66,6 +68,12 @@ def main() -> int:
                 looks_like_file = "/" in ref or ref.endswith((".sh", ".md", ".py", ".json", ".yml"))
                 if looks_like_file and not any(c.exists() for c in candidates):
                     errors.append(f"{doc.relative_to(ROOT)}: missing path {ref}")
+        for target in (a or b for a, b in LINK.findall(text)):
+            if re.match(r"^(?:[a-z]+:|#|mailto:)", target):
+                continue
+            path = target.split("#")[0]
+            if path and not (doc.parent / path).exists():
+                errors.append(f"{doc.relative_to(ROOT)}: broken link {target}")
     for e in errors:
         print(e)
     return 1 if errors else 0

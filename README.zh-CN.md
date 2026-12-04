@@ -130,7 +130,7 @@ cd apps/desktop && pnpm tauri build --config src-tauri/tauri.bundle.conf.json
 |---|---|
 | [`core/`](core) | Python + FastAPI 核心 |
 | [`apps/desktop/`](apps/desktop) | 桌面端（Tauri 2 + React/TypeScript） |
-| [`docs/`](docs) | 定位、架构，以及 README 配图的源文件（`docs/design/`） |
+| [`docs/`](docs) | 翻译文档，以及 README 配图的源文件（`docs/design/`） |
 
 ## 🤝 参与贡献
 
