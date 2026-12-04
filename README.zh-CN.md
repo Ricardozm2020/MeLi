@@ -81,8 +81,6 @@ sequenceDiagram
   </picture>
 </p>
 
-详见 [架构说明](docs/zh-CN/architecture.md) 和 [产品定位](docs/zh-CN/positioning.md)。
-
 ## 🗺️ 路线图
 
 - [x] 核心骨架：上下文网关、记忆、消息模型、委派接口、nanobot 适配层

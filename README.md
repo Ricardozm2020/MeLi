@@ -81,8 +81,6 @@ sequenceDiagram
   </picture>
 </p>
 
-Read more in [docs/architecture.md](docs/architecture.md) and [docs/positioning.md](docs/positioning.md).
-
 ## 🗺️ Roadmap
 
 - [x] Core skeleton: context gateway, memory, message model, delegation interface, nanobot adapter
