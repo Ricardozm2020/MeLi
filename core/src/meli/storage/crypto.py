@@ -21,11 +21,11 @@ class Cipher:
             raise ValueError("data key must be 32 bytes")
         self._aead = AESGCM(key)
 
-    def encrypt(self, plaintext: str, aad: str = "") -> bytes:
+    def encrypt(self, plaintext: str, aad: str) -> bytes:
         nonce = os.urandom(_NONCE)
         return _VERSION + nonce + self._aead.encrypt(nonce, plaintext.encode(), aad.encode())
 
-    def decrypt(self, blob: bytes, aad: str = "") -> str:
+    def decrypt(self, blob: bytes, aad: str) -> str:
         if blob[:1] != _VERSION:
             raise ValueError("unknown ciphertext version")
         nonce, ct = blob[1 : 1 + _NONCE], blob[1 + _NONCE :]

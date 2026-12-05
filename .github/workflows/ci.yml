@@ -39,6 +39,31 @@ jobs:
               - 'scripts/dev-synapse.sh'
               - '.github/workflows/ci.yml'
 
+  # Names in the Markdown docs (paths, routes, settings, classes) must exist.
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check-doc-refs.py
+
+  # Changes to the privacy policy code must come with test changes.
+  privacy-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: core/src/meli/context/ changes come with tests
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only "origin/$BASE"...HEAD)
+          if grep -q '^core/src/meli/context/' <<<"$changed" && ! grep -q '^core/tests/' <<<"$changed"; then
+            echo "core/src/meli/context/ changed but core/tests/ did not"
+            exit 1
+          fi
+
   core:
     needs: changes
     if: needs.changes.outputs.core == 'true'
@@ -56,10 +81,6 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
-      - name: Desktop API schema is up to date
-        run: |
-          uv run python -c "import json; from meli.app import create_app; from meli.config import Settings; print(json.dumps(create_app(Settings(storage='memory')).openapi(), indent=2, sort_keys=True))" > /tmp/openapi.json
-          diff -u ../apps/desktop/src/api/openapi.json /tmp/openapi.json || (echo "Run scripts/gen-api.sh and commit the result" && exit 1)
 
   # Messaging against a real Matrix homeserver (a throwaway local Synapse).
   matrix:

@@ -64,6 +64,13 @@ sequenceDiagram
   M-->>You: Report back
 ```
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/context-gateway-dark.png">
+    <img src="docs/images/context-gateway-light.png" alt="MeLi context gateway: messaging and memory feed the context gateway, which hands only approved, minimal context to delegation and external agents" width="900">
+  </picture>
+</p>
+
 | | Typical personal agent | MeLi |
 |---|---|---|
 | Context given to other agents | The whole chat or a whole folder | A minimal package, filtered by task and sensitivity |
@@ -80,8 +87,6 @@ sequenceDiagram
     <img src="docs/images/architecture-light.png" alt="MeLi overall architecture: your data sources flow through connectors into the information network and memory inside the local core; everything that leaves goes through the context gateway to models, external agents (ACP) and Matrix rooms" width="900">
   </picture>
 </p>
-
-Read more in [docs/architecture.md](docs/architecture.md) (including the context gateway in detail) and [docs/positioning.md](docs/positioning.md).
 
 ## 🗺️ Roadmap
 
@@ -132,7 +137,7 @@ cd apps/desktop && pnpm tauri build --config src-tauri/tauri.bundle.conf.json
 |---|---|
 | [`core/`](core) | Python + FastAPI core |
 | [`apps/desktop/`](apps/desktop) | Desktop app (Tauri 2 + React/TypeScript) |
-| [`docs/`](docs) | Positioning, architecture, and the sources of the README images (`docs/design/`) |
+| [`docs/`](docs) | Translations and the sources of the README images (`docs/design/`) |
 
 ## 🤝 Contributing
 

@@ -1,3 +1,5 @@
+import pytest
+
 from meli.context import (
     ContextBroker,
     ContextItem,
@@ -23,6 +25,27 @@ def test_redacts_credentials_and_contacts():
 def test_redaction_leaves_ordinary_text_alone():
     text = "Uses FastAPI 0.115 and Python 3.13; meeting at 10:30 in room 4."
     assert redact(text) == (text, [])
+
+
+@pytest.mark.parametrize(
+    "card",
+    [
+        "4111 1111 1111 1111 12",
+        "card 4111-1111-1111-1111 123 ok",
+        "4111111111111111 99",
+        pytest.param(
+            "378282246310005 7",
+            marks=pytest.mark.xfail(strict=True, reason="15-digit Amex is not recognised yet"),
+        ),
+    ],
+)
+def test_card_next_to_other_digits_is_still_redacted(card):
+    # A valid card followed by more digits must not be swallowed into one
+    # longer non-card number and slip through (seen in 5 of 9 attempts at a
+    # Luhn-based rewrite).
+    clean, found = redact(card)
+    assert "CARD_NUMBER" in {r.kind for r in found}
+    assert not any(g in clean for g in ("4111", "3782"))
 
 
 def test_private_key_block_is_removed():
