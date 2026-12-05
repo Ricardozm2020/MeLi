@@ -8,4 +8,4 @@ MeLi is at an early stage. Opening an issue to discuss an idea is the best place
 - For the desktop app, run `cd apps/desktop && pnpm build`
 - Keep each pull request to one change, and explain the motivation and how you verified it
 - Changes to the privacy policy code (`core/src/meli/context/`) must come with tests
-- README images are generated from `docs/design/` (banner, architecture) and `apps/desktop/` (screenshots, `?lang=en|zh`). If you change them, regenerate the light and dark versions in both languages
+- README images are generated from `docs/design/` (banner, architecture, context gateway) and `apps/desktop/` (screenshots, `?lang=en|zh`). If you change them, regenerate the light and dark versions in both languages

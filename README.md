@@ -64,6 +64,13 @@ sequenceDiagram
   M-->>You: Report back
 ```
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/context-gateway-dark.png">
+    <img src="docs/images/context-gateway-light.png" alt="MeLi context gateway: messaging and memory feed the context gateway, which hands only approved, minimal context to delegation and external agents" width="900">
+  </picture>
+</p>
+
 | | Typical personal agent | MeLi |
 |---|---|---|
 | Context given to other agents | The whole chat or a whole folder | A minimal package, filtered by task and sensitivity |
@@ -77,7 +84,7 @@ sequenceDiagram
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-    <img src="docs/images/architecture-light.png" alt="MeLi architecture: desktop app, Python core (runtime, messaging, memory, context gateway, delegation), models, external agents, Matrix" width="900">
+    <img src="docs/images/architecture-light.png" alt="MeLi overall architecture: your data sources flow through connectors into the information network and memory inside the local core; everything that leaves goes through the context gateway to models, external agents (ACP) and Matrix rooms" width="900">
   </picture>
 </p>
 

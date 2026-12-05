@@ -64,6 +64,13 @@ sequenceDiagram
   M-->>You: 汇报结果
 ```
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/context-gateway-dark.zh-CN.png">
+    <img src="docs/images/context-gateway-light.zh-CN.png" alt="MeLi 上下文网关：通讯和记忆进入上下文网关，只有批准过的最小上下文才交给委派和外部 Agent" width="900">
+  </picture>
+</p>
+
 | | 通用个人 Agent 的常见做法 | MeLi |
 |---|---|---|
 | 给其他 Agent 的上下文 | 整段对话或整个文件夹 | 按任务和敏感级别筛选的最小上下文包 |
@@ -77,7 +84,7 @@ sequenceDiagram
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.zh-CN.png">
-    <img src="docs/images/architecture-light.zh-CN.png" alt="MeLi 架构：桌面端、Python 核心（运行时、通讯、记忆、上下文网关、委派）、模型、外部 Agent、Matrix" width="900">
+    <img src="docs/images/architecture-light.zh-CN.png" alt="MeLi 全局架构：你的数据来源经连接器进入本地核心的个人信息网络和记忆，所有外发都经过上下文网关，再到模型、外部 Agent（ACP）和 Matrix 房间" width="900">
   </picture>
 </p>
 
