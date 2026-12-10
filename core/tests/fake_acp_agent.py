@@ -50,6 +50,24 @@ for line in sys.stdin:
     elif method == "session/new":
         send({"id": msg["id"], "result": {"sessionId": "s1"}})
     elif method == "session/prompt":
+        if "--fs-errors" in sys.argv:
+            for label, req_method, req_params in (
+                ("MISSING", "fs/read_text_file", {"sessionId": "s1", "path": "missing.txt"}),
+                ("BINARY", "fs/read_text_file", {"sessionId": "s1", "path": "binary.bin"}),
+                ("READ_DIR", "fs/read_text_file", {"sessionId": "s1", "path": "subdir"}),
+                (
+                    "WRITE_DIR",
+                    "fs/write_text_file",
+                    {"sessionId": "s1", "path": "subdir", "content": "x"},
+                ),
+                ("BAD_PARAMS", "fs/read_text_file", {"sessionId": "s1"}),
+            ):
+                resp = request(req_method, req_params)
+                chunk("s1", f"{label}:{resp['error']['code']}\n")
+            inside = request("fs/read_text_file", {"sessionId": "s1", "path": "notes.txt"})
+            chunk("s1", "AFTER:" + inside["result"]["content"] + "\n")
+            send({"id": msg["id"], "result": {"stopReason": "end_turn"}})
+            continue
         prompt = params["prompt"][0]["text"]
         chunk("s1", "RECEIVED:\n" + prompt + "\n")
         perm = request(

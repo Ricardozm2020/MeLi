@@ -60,6 +60,32 @@ async def test_agent_that_exits_fails_cleanly(workdir):
         await dead.run("t", [])
 
 
+async def test_fs_errors_return_rpc_error_without_killing_read_loop(workdir):
+    (workdir / "binary.bin").write_bytes(b"\x80\xff")
+    (workdir / "subdir").mkdir()
+    a = AcpAgent(
+        [*FAKE, "--fs-errors"],
+        Recipient(name="fake", trust_ceiling=Sensitivity.PERSONAL),
+        workdir,
+        timeout=5,
+    )
+    out = await a.run("check fs errors", [])
+    assert "MISSING:-32002\n" in out
+    assert "BINARY:-32603\n" in out
+    assert "READ_DIR:-32603\n" in out
+    assert "WRITE_DIR:-32603\n" in out
+    assert "BAD_PARAMS:-32602\n" in out
+    assert "AFTER:project notes\n" in out
+
+
+async def test_unexpected_read_loop_error_fails_pending_calls_fast(workdir):
+    def boom(tool, opts):
+        raise RuntimeError("policy exploded")
+
+    with pytest.raises(AcpError, match="policy exploded"):
+        await agent(workdir, permission_policy=boom, timeout=10).run("t", [])
+
+
 def test_run_endpoint_with_and_without_approval(tmp_path):
     from fastapi.testclient import TestClient
 

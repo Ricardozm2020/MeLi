@@ -150,25 +150,38 @@ class AcpAgent:
         return await fut
 
     async def _read_loop(self, stdout: asyncio.StreamReader) -> None:
-        while line := await stdout.readline():
-            try:
-                msg = json.loads(line)
-            except json.JSONDecodeError:
-                continue  # agents sometimes log to stdout; ignore non-JSON lines
-            if "method" in msg:
-                await self._on_agent_message(msg)
-            elif msg.get("id") in self._waiting:
-                fut = self._waiting.pop(msg["id"])
-                if "error" in msg:
-                    fut.set_exception(AcpError(msg["error"].get("message", "agent error")))
-                else:
-                    fut.set_result(msg.get("result"))
-        for fut in self._waiting.values():
-            if not fut.done():
-                fut.set_exception(AcpError("agent exited"))
+        err: Exception | None = None
+        cancelled = False
+        try:
+            while line := await stdout.readline():
+                try:
+                    msg = json.loads(line)
+                except json.JSONDecodeError:
+                    continue  # agents sometimes log to stdout; ignore non-JSON lines
+                if not isinstance(msg, dict):
+                    continue
+                if "method" in msg:
+                    await self._on_agent_message(msg)
+                elif msg.get("id") in self._waiting:
+                    fut = self._waiting.pop(msg["id"])
+                    if "error" in msg:
+                        fut.set_exception(AcpError(msg["error"].get("message", "agent error")))
+                    else:
+                        fut.set_result(msg.get("result"))
+        except asyncio.CancelledError:
+            cancelled = True
+            raise
+        except Exception as e:
+            err = e
+        finally:
+            if not cancelled:
+                reason = f"read loop failed: {err}" if err is not None else "agent exited"
+                for fut in self._waiting.values():
+                    if not fut.done():
+                        fut.set_exception(AcpError(reason))
 
     async def _on_agent_message(self, msg: dict[str, Any]) -> None:
-        method, params = msg["method"], msg.get("params", {})
+        method, params = msg["method"], msg.get("params") or {}
         if method == "session/update":
             update = params.get("update", {})
             if update.get("sessionUpdate") == "agent_message_chunk":
@@ -180,13 +193,17 @@ class AcpAgent:
             return  # other notifications are informational
         try:
             result = self._handle_request(method, params)
-            await self._send({"id": msg["id"], "result": result})
         except _RpcError as e:
             await self._send({"id": msg["id"], "error": {"code": e.code, "message": str(e)}})
+            return
+        await self._send({"id": msg["id"], "result": result})
 
     def _inside_cwd(self, path: str) -> Path:
-        p = Path(path)
-        p = (self.cwd / p if not p.is_absolute() else p).resolve()
+        try:
+            p = Path(path)
+            p = (self.cwd / p if not p.is_absolute() else p).resolve()
+        except (OSError, ValueError) as e:
+            raise _RpcError(-32602, f"invalid path: {e}") from e
         if not p.is_relative_to(self.cwd):
             raise _RpcError(-32602, "path is outside the session directory")
         return p
@@ -204,25 +221,41 @@ class AcpAgent:
                 return {"outcome": {"outcome": "cancelled"}}
             return {"outcome": {"outcome": "selected", "optionId": choice}}
         if method == "fs/read_text_file":
+            raw_path = params.get("path")
+            if not isinstance(raw_path, str):
+                raise _RpcError(-32602, "missing or invalid path")
             try:
-                path = self._inside_cwd(params["path"])
+                path = self._inside_cwd(raw_path)
             except _RpcError:
-                self.events.append(AcpEvent(kind="fs_read", detail=params["path"], allowed=False))
+                self.events.append(AcpEvent(kind="fs_read", detail=raw_path, allowed=False))
                 raise
             self.events.append(AcpEvent(kind="fs_read", detail=str(path), allowed=True))
-            lines = path.read_text().splitlines(keepends=True)
+            try:
+                text = path.read_text(encoding="utf-8")
+            except FileNotFoundError as e:
+                raise _RpcError(-32002, f"file not found: {raw_path}") from e
+            except (OSError, UnicodeDecodeError) as e:
+                raise _RpcError(-32603, str(e)) from e
+            lines = text.splitlines(keepends=True)
             start = max(0, (params.get("line") or 1) - 1)
             end = start + params["limit"] if params.get("limit") else None
             return {"content": "".join(lines[start:end])}
         if method == "fs/write_text_file":
+            raw_path = params.get("path")
+            content = params.get("content")
+            if not isinstance(raw_path, str) or not isinstance(content, str):
+                raise _RpcError(-32602, "missing or invalid path or content")
             try:
-                path = self._inside_cwd(params["path"])
+                path = self._inside_cwd(raw_path)
             except _RpcError:
-                self.events.append(AcpEvent(kind="fs_write", detail=params["path"], allowed=False))
+                self.events.append(AcpEvent(kind="fs_write", detail=raw_path, allowed=False))
                 raise
             self.events.append(AcpEvent(kind="fs_write", detail=str(path), allowed=True))
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(params["content"])
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+            except OSError as e:
+                raise _RpcError(-32603, str(e)) from e
             return {}
         raise _RpcError(-32601, f"method not supported: {method}")
 
