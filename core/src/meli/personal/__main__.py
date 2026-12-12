@@ -4,7 +4,8 @@ import argparse
 import json
 from pathlib import Path
 
-from meli.personal.domain import Goal
+from meli.personal.decisions import agenda, draft, git_snapshot
+from meli.personal.domain import Goal, Observation
 from meli.personal.repository import Repository, home
 from meli.personal.service import NewTask, Service
 
@@ -29,9 +30,39 @@ def main() -> None:
             sub.add_argument("run")
             sub.add_argument("decision", choices=["approve", "partial", "deny"])
             sub.add_argument("--omit", action="append", default=[])
+    plan = subs.add_parser("agenda")
+    plan.add_argument("--minutes", type=int, default=30)
+    for cmd in ("goal", "observe", "git", "materials"):
+        arg = subs.add_parser(cmd)
+        arg.add_argument("task")
+        if cmd == "goal":
+            arg.add_argument("goal", type=Goal.model_validate_json)
+        if cmd == "observe":
+            arg.add_argument("event", type=Observation.model_validate_json)
+        if cmd == "git":
+            arg.add_argument("directory", type=Path)
+        if cmd == "materials":
+            arg.add_argument("audience", choices=["owner", "implement", "review", "public"])
     args = parser.parse_args()
     service = Service(Repository(args.root))
     match args.command:
+        case "agenda":
+            items = agenda(service.store.read(), service.clock(), args.minutes)
+            print(json.dumps([r.model_dump() for r in items]))
+            return
+        case "observe":
+            service.observe(args.task, args.event)
+        case "git":
+            service.observe(args.task, git_snapshot(args.directory, service.clock()))
+        case "goal":
+            service.revise_goal(args.task, args.goal)
+        case "materials":
+            task = service.store.read().tasks[args.task]
+            data = task.materials(args.audience)
+            if args.audience == "public":
+                data["draft"] = draft(task)
+            print(json.dumps(data, ensure_ascii=False))
+            return
         case "create":
             item = service.create(
                 NewTask(

@@ -1,14 +1,24 @@
-"""Offline replay of an interrupted review. All names, observations and times are synthetic."""
+"""Replay a busy evening in a new temporary home. No network or model keys."""
 
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from meli.personal.domain import Commitment, Desk, Evidence, Goal, Observation
+from meli.personal.decisions import agenda
+from meli.personal.domain import Evidence, Goal, Observation
+from meli.personal.repository import Repository
+from meli.personal.service import NewTask, Service
 
 
 def replay(withdraw: bool) -> dict:
-    desk = Desk()
-    code = desk.add(
-        Commitment(
+    with TemporaryDirectory() as directory:
+        return scenario(Path(directory), withdraw)
+
+
+def scenario(root: Path, withdraw: bool) -> dict:
+    service = Service(Repository(root), clock=lambda: 1)
+    code = service.create(
+        NewTask(
             goal=Goal(title="开源贡献", priority=2),
             objective="核实改期后的提醒",
             acceptance="旧时间零次，新时间一次",
@@ -17,49 +27,64 @@ def replay(withdraw: bool) -> dict:
             revision="A",
         )
     )
-    interview = desk.add(
-        Commitment(
+    interview = service.create(
+        NewTask(
             goal=Goal(title="面试准备", priority=1),
             objective="整理面试材料",
             acceptance="两份可公开案例",
             private="私人求职笔记",
         )
     )
-    code.evidence.append(Evidence(source="test", revision="A", at=1, result="通过", verified=True))
-    before = desk.rank(1, 30)[0].goal.title
+    with service.store.transaction() as (desk, _):
+        desk.tasks[code.id].evidence.append(
+            Evidence(source="test", revision="A", at=1, result="通过", verified=True)
+        )
+    before = service.store.read().rank(1, 30)[0].goal.title
     review = Observation(source="fixture", key="review", at=2, kind="review", value="请复核")
-    code.observe(review)
-    repeated = code.observe(review)
-    code.observe(Observation(source="fixture", key="push", at=3, kind="revision", value="B"))
-    interview.observe(Observation(source="fixture", key="time", at=4, kind="deadline", value="900"))
-    after = desk.rank(4, 30)[0].goal.title
-    stale = code.verified() is None
-    run = code.propose("offline-reviewer", "review")
-    code.decide(run, "approve")
+    service.observe(code.id, review)
+    repeated = service.observe(code.id, review)
+    service.observe(
+        code.id, Observation(source="fixture", key="push", at=3, kind="revision", value="B")
+    )
+    service.observe(
+        interview.id, Observation(source="fixture", key="time", at=4, kind="deadline", value="900")
+    )
+    service = Service(Repository(root), clock=lambda: 5)
+    service.restart()
+    current = service.store.read()
+    plan = agenda(current, 5, 30)
+    after = current.tasks[plan[0].task_id].goal.title
+    stale = next(row.stale for row in plan if row.task_id == code.id)
+    run = service.propose(code.id, "review")
     if withdraw:
-        code.observe(
-            Observation(source="fixture", key="cancel", at=5, kind="withdraw", value="撤回")
+        service.observe(
+            code.id,
+            Observation(source="fixture", key="cancel", at=5, kind="withdraw", value="撤回"),
         )
-    request = code.begin(run, "offline-reviewer")
-    if request:
-        code.receive(run, "建议核对两个触发时间", 6)
-        code.evidence.append(
-            Evidence(
-                source="simulated-test",
-                revision="B",
-                at=7,
-                verified=True,
-                result="模拟核验：旧时间零次，新时间一次",
+    else:
+        service.decide(code.id, run.id, "approve")
+        with service.store.transaction() as (desk, _):
+            desk.tasks[code.id].evidence.append(
+                Evidence(
+                    source="simulated-test",
+                    revision="B",
+                    at=7,
+                    verified=True,
+                    result="模拟核验：旧时间零次，新时间一次",
+                )
             )
-        )
+    task = service.store.read().tasks[code.id]
+    sent = any(
+        entry.run == run.id and entry.event == "started" for entry in service.store.history()
+    )
     return {
         "before": before,
         "after": after,
         "duplicate_accepted": repeated,
         "old_result_expired": stale,
-        "review": request.content if request else None,
-        "draft": code.materials("public"),
-        "status": code.next_step(),
+        "review": run.proposal.content if sent else None,
+        "draft": task.materials("public"),
+        "status": task.next_step(),
     }
 
 
