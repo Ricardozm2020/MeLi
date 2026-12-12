@@ -60,6 +60,14 @@ class Service:
             log.append(Entry(at=self.clock(), event="created", task=task.id))
         return task
 
+    def revise_goal(self, task_id: str, goal: Goal) -> None:
+        with self.store.transaction() as (desk, log):
+            task = desk.tasks[task_id]
+            if task.state in ("withdrawn", "fulfilled"):
+                raise ValueError("commitment has ended")
+            task.goal = goal
+            log.append(Entry(at=self.clock(), event="goal", task=task.id, detail=goal.title))
+
     def state(
         self, task_id: str, state: Literal["active", "paused", "withdrawn", "fulfilled"]
     ) -> None:
