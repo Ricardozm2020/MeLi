@@ -21,15 +21,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/approvals": {
+    "/tasks": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Approvals */
-        get: operations["list_approvals_v1_approvals_get"];
+        /** Board */
+        get: operations["board_tasks_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["detail_tasks__key__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38,15 +56,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/approvals/{approval_id}": {
+    "/tasks/{key}/events": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Approval */
-        get: operations["get_approval_v1_approvals__approval_id__get"];
+        get?: never;
+        put?: never;
+        /** Observe */
+        post: operations["observe_tasks__key__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{key}/goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Goal */
+        put: operations["goal_tasks__key__goal_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{key}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_tasks__key__history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -55,7 +107,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/approvals/{approval_id}/decision": {
+    "/tasks/{key}/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Materials */
+        get: operations["materials_tasks__key__materials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{key}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose */
+        post: operations["propose_tasks__key__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{key}/runs/{run}/decision": {
         parameters: {
             query?: never;
             header?: never;
@@ -65,48 +151,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Decide */
-        post: operations["decide_v1_approvals__approval_id__decision_post"];
+        post: operations["decide_tasks__key__runs__run__decision_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/audit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Audit */
-        get: operations["audit_v1_audit_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/audit/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Audit Verify */
-        get: operations["audit_verify_v1_audit_verify_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/context/preview": {
+    "/tasks/{key}/state": {
         parameters: {
             query?: never;
             header?: never;
@@ -115,114 +167,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Preview Context */
-        post: operations["preview_context_v1_context_preview_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/delegations/prepare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Prepare Delegation */
-        post: operations["prepare_delegation_v1_delegations_prepare_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/delegations/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Run Delegation */
-        post: operations["run_delegation_v1_delegations_run_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/memories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Memories */
-        get: operations["list_memories_v1_memories_get"];
-        put?: never;
-        /** Add Memory */
-        post: operations["add_memory_v1_memories_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/memories/{memory_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Memory */
-        get: operations["get_memory_v1_memories__memory_id__get"];
-        put?: never;
-        post?: never;
-        /** Delete Memory */
-        delete: operations["delete_memory_v1_memories__memory_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Memory */
-        patch: operations["update_memory_v1_memories__memory_id__patch"];
-        trace?: never;
-    };
-    "/v1/rooms": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Room */
-        post: operations["create_room_v1_rooms_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/rooms/{room_id}/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Room History */
-        get: operations["room_history_v1_rooms__room_id__messages_get"];
-        put?: never;
-        /** Send Message */
-        post: operations["send_message_v1_rooms__room_id__messages_post"];
+        /** State */
+        post: operations["state_tasks__key__state_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -233,294 +179,251 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * AcpEvent
-         * @description Something the agent asked for during a run, kept for the audit trail.
-         */
-        AcpEvent: {
-            /** Allowed */
-            allowed: boolean;
-            /** Detail */
+        /** Board */
+        Board: {
+            /** Recommendations */
+            recommendations: components["schemas"]["Recommendation"][];
+            /** Tasks */
+            tasks: {
+                [key: string]: components["schemas"]["Commitment"];
+            };
+        };
+        /** Choice */
+        Choice: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "partial" | "deny";
+            /**
+             * Omit
+             * @default []
+             */
+            omit: string[];
+        };
+        /** Commitment */
+        Commitment: {
+            /** Acceptance */
+            acceptance: string;
+            /**
+             * Conflict
+             * @default
+             */
+            conflict: string;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["Evidence"][];
+            goal: components["schemas"]["Goal"];
+            /** Id */
+            id?: string;
+            /** Objective */
+            objective: string;
+            /**
+             * Observations
+             * @default []
+             */
+            observations: components["schemas"]["Observation"][];
+            /**
+             * Prior
+             * @default
+             */
+            prior: string;
+            /**
+             * Private
+             * @default
+             */
+            private: string;
+            /**
+             * Reminders
+             * @default []
+             */
+            reminders: string[];
+            /**
+             * Revision
+             * @default
+             */
+            revision: string;
+            /**
+             * Runs
+             * @default []
+             */
+            runs: components["schemas"]["Run"][];
+            /**
+             * State
+             * @default active
+             * @enum {string}
+             */
+            state: "active" | "paused" | "withdrawn" | "fulfilled";
+            /**
+             * Waiting
+             * @default false
+             */
+            waiting: boolean;
+        };
+        /** Entry */
+        Entry: {
+            /** At */
+            at: number;
+            /**
+             * Detail
+             * @default
+             */
             detail: string;
-            /** Kind */
-            kind: string;
-        };
-        /**
-         * ApprovalRequest
-         * @description A delegation waiting for the user to approve sensitive context.
-         */
-        ApprovalRequest: {
+            /** Event */
+            event: string;
             /**
-             * Approved Ids
-             * @default []
+             * Run
+             * @default
              */
-            approved_ids: string[];
-            /** Candidate Ids */
-            candidate_ids: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at?: string;
-            /** Decided At */
-            decided_at?: string | null;
-            /**
-             * Denied Ids
-             * @default []
-             */
-            denied_ids: string[];
-            /** Id */
-            id?: string;
-            package?: components["schemas"]["ContextPackage"] | null;
-            /** Pending Ids */
-            pending_ids: string[];
-            recipient: components["schemas"]["Recipient"];
-            /** @default pending */
-            status: components["schemas"]["ApprovalStatus"];
+            run: string;
             /** Task */
             task: string;
         };
-        /**
-         * ApprovalStatus
-         * @enum {string}
-         */
-        ApprovalStatus: "pending" | "approved" | "partial" | "denied";
-        /**
-         * AuditEntry
-         * @description A record of context that left (or was held back from) the core.
-         */
-        AuditEntry: {
-            /**
-             * At
-             * Format: date-time
-             */
-            at?: string;
-            /** Pending Approval */
-            pending_approval: string[];
-            /** Recipient */
-            recipient: string;
-            /** Shared */
-            shared: string[];
-            /** Task */
-            task: string;
-            /** Withheld */
-            withheld: string[];
-        };
-        /** AuditStatus */
-        AuditStatus: {
-            /** Entries */
-            entries: number;
-            /** Intact */
-            intact: boolean;
-        };
-        /**
-         * ContextItem
-         * @description One unit of personal context that could be handed to another agent.
-         */
-        ContextItem: {
-            /** Content */
-            content: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at?: string;
-            /** Id */
-            id?: string;
-            /** @default 1 */
-            sensitivity: components["schemas"]["Sensitivity"];
-            /**
-             * Source
-             * @default user
-             */
+        /** Evidence */
+        Evidence: {
+            /** At */
+            at: number;
+            /** Result */
+            result: string;
+            /** Revision */
+            revision: string;
+            /** Source */
             source: string;
-            /** Tags */
-            tags?: string[];
-        };
-        /**
-         * ContextPackage
-         * @description The minimal context prepared for one delegated task.
-         */
-        ContextPackage: {
-            /** Pending Approval */
-            pending_approval: components["schemas"]["ContextItem"][];
-            /** Recipient */
-            recipient: string;
             /**
-             * Redactions
-             * @default []
+             * Verified
+             * @default false
              */
-            redactions: components["schemas"]["RedactionNote"][];
-            /** Shared */
-            shared: components["schemas"]["ContextItem"][];
-            /** Task */
-            task: string;
-            /** Withheld */
-            withheld: components["schemas"]["ContextItem"][];
+            verified: boolean;
         };
-        /** Decision */
-        Decision: {
+        /** Goal */
+        Goal: {
+            /** Due */
+            due?: number | null;
             /**
-             * Approve
-             * @default []
+             * Minutes
+             * @default 15
              */
-            approve: string[];
-        };
-        /** DelegationPlan */
-        DelegationPlan: {
-            approval?: components["schemas"]["ApprovalRequest"] | null;
-            package: components["schemas"]["ContextPackage"];
-        };
-        /** DelegationRequest */
-        DelegationRequest: {
+            minutes: number;
             /**
-             * Limit
-             * @default 10
+             * Priority
+             * @default 0
              */
-            limit: number;
-            /**
-             * Pinned Memory Ids
-             * @default []
-             */
-            pinned_memory_ids: string[];
-            recipient: components["schemas"]["Recipient"];
-            /** Task */
-            task: string;
+            priority: number;
+            /** Title */
+            title: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /**
-         * Memory
-         * @description Something the agent remembers about the user.
-         *
-         *     ``evidence`` keeps the provenance, so the agent can answer
-         *     "why do you think that?" and the user can correct or delete it.
-         */
-        Memory: {
+        /** NewTask */
+        NewTask: {
+            /** Acceptance */
+            acceptance: string;
+            goal: components["schemas"]["Goal"];
+            /** Objective */
+            objective: string;
+            /**
+             * Prior
+             * @default
+             */
+            prior: string;
+            /**
+             * Private
+             * @default
+             */
+            private: string;
+            /**
+             * Revision
+             * @default
+             */
+            revision: string;
+        };
+        /** Observation */
+        Observation: {
+            /** At */
+            at: number;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "revision" | "review" | "withdraw" | "deadline" | "conflict" | "waiting";
+            /** Source */
+            source: string;
+            /** Value */
+            value: string;
+        };
+        /** Preview */
+        Preview: {
+            /** Draft */
+            draft: string | null;
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+        };
+        /** Proposal */
+        Proposal: {
             /** Content */
-            content: string;
-            /** Evidence */
-            evidence?: string[];
+            content: {
+                [key: string]: string;
+            };
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "review" | "implement" | "verify";
+            /** Recipient */
+            recipient: string;
+            /** Revision */
+            revision: string;
+        };
+        /** Recommendation */
+        Recommendation: {
+            /** Due */
+            due: number | null;
+            /** Fits */
+            fits: boolean;
+            /** Last Checked */
+            last_checked: number | null;
+            /** Minutes */
+            minutes: number;
+            /** Priority */
+            priority: number;
+            /** Selected */
+            selected: boolean;
+            /** Stale */
+            stale: boolean;
+            /** Step */
+            step: string;
+            /** Task Id */
+            task_id: string;
+            /** Urgent */
+            urgent: boolean;
+        };
+        /** Run */
+        Run: {
+            /** Decision */
+            decision?: ("approve" | "partial" | "deny") | null;
+            /** Grant */
+            grant?: string | null;
             /** Id */
             id?: string;
-            /** @default 1 */
-            sensitivity: components["schemas"]["Sensitivity"];
-            /** Tags */
-            tags?: string[];
+            proposal: components["schemas"]["Proposal"];
+            /** Receipt */
+            receipt?: string | null;
             /**
-             * Updated At
-             * Format: date-time
+             * Status
+             * @default pending
+             * @enum {string}
              */
-            updated_at?: string;
+            status: "pending" | "ready" | "denied" | "expired" | "started" | "unknown" | "returned" | "cancelled";
         };
-        /** MemoryUpdate */
-        MemoryUpdate: {
-            /** Content */
-            content: string;
-        };
-        /** Message */
-        Message: {
-            /** Body */
-            body: string;
-            /** Id */
-            id?: string;
-            /** Mentions */
-            mentions?: string[];
-            /** Room Id */
-            room_id: string;
-            /** Sender Id */
-            sender_id: string;
-            /**
-             * Sent At
-             * Format: date-time
-             */
-            sent_at?: string;
-        };
-        /** NewRoom */
-        NewRoom: {
-            /**
-             * Invite
-             * @default []
-             */
-            invite: string[];
-            /** Name */
-            name: string;
-        };
-        /** PreviewRequest */
-        PreviewRequest: {
-            /** Memory Ids */
-            memory_ids?: string[] | null;
-            recipient: components["schemas"]["Recipient"];
-            /** Task */
-            task: string;
-        };
-        /**
-         * Recipient
-         * @description An agent that may receive context, e.g. Claude Code or Codex.
-         */
-        Recipient: {
-            /** Name */
-            name: string;
-            /** @default 0 */
-            trust_ceiling: components["schemas"]["Sensitivity"];
-        };
-        /** RedactionNote */
-        RedactionNote: {
-            /** Count */
-            count: number;
-            /** Item Id */
-            item_id: string;
-            /** Kind */
-            kind: string;
-        };
-        /** RoomCreated */
-        RoomCreated: {
-            /** Room Id */
-            room_id: string;
-        };
-        /** RunRequest */
-        RunRequest: {
-            /** Agent */
-            agent: string;
-            /** Approval Id */
-            approval_id?: string | null;
-            /** Cwd */
-            cwd?: string | null;
-            /**
-             * Limit
-             * @default 10
-             */
-            limit: number;
-            /**
-             * Pinned Memory Ids
-             * @default []
-             */
-            pinned_memory_ids: string[];
-            recipient: components["schemas"]["Recipient"];
-            /** Task */
-            task: string;
-        };
-        /** RunResult */
-        RunResult: {
-            approval?: components["schemas"]["ApprovalRequest"] | null;
-            /**
-             * Events
-             * @default []
-             */
-            events: components["schemas"]["AcpEvent"][];
-            /** Output */
-            output?: string | null;
-            package: components["schemas"]["ContextPackage"];
-        };
-        /**
-         * Sensitivity
-         * @description How sensitive a piece of context is. Higher means more restricted.
-         * @enum {integer}
-         */
-        Sensitivity: 0 | 1 | 2 | 3;
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -558,17 +461,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": string;
                 };
             };
         };
     };
-    list_approvals_v1_approvals_get: {
+    board_tasks_get: {
         parameters: {
             query?: {
-                status?: components["schemas"]["ApprovalStatus"] | null;
+                minutes?: number;
             };
             header?: never;
             path?: never;
@@ -582,7 +483,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApprovalRequest"][];
+                    "application/json": components["schemas"]["Board"];
                 };
             };
             /** @description Validation Error */
@@ -596,124 +497,7 @@ export interface operations {
             };
         };
     };
-    get_approval_v1_approvals__approval_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                approval_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApprovalRequest"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decide_v1_approvals__approval_id__decision_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                approval_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Decision"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DelegationPlan"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    audit_v1_audit_get: {
-        parameters: {
-            query?: {
-                recipient?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuditEntry"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    audit_verify_v1_audit_verify_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuditStatus"];
-                };
-            };
-        };
-    };
-    preview_context_v1_context_preview_post: {
+    create_tasks_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -722,137 +506,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PreviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContextPackage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    prepare_delegation_v1_delegations_prepare_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DelegationRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DelegationPlan"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_delegation_v1_delegations_run_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RunRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_memories_v1_memories_get: {
-        parameters: {
-            query?: {
-                tag?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Memory"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_memory_v1_memories_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Memory"];
+                "application/json": components["schemas"]["NewTask"];
             };
         };
         responses: {
@@ -862,7 +516,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Memory"];
+                    "application/json": components["schemas"]["Commitment"];
                 };
             };
             /** @description Validation Error */
@@ -876,12 +530,12 @@ export interface operations {
             };
         };
     };
-    get_memory_v1_memories__memory_id__get: {
+    detail_tasks__key__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                memory_id: string;
+                key: string;
             };
             cookie?: never;
         };
@@ -893,7 +547,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Memory"];
+                    "application/json": components["schemas"]["Commitment"];
                 };
             };
             /** @description Validation Error */
@@ -907,47 +561,18 @@ export interface operations {
             };
         };
     };
-    delete_memory_v1_memories__memory_id__delete: {
+    observe_tasks__key__events_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                memory_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_memory_v1_memories__memory_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                memory_id: string;
+                key: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MemoryUpdate"];
+                "application/json": components["schemas"]["Observation"];
             };
         };
         responses: {
@@ -957,7 +582,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Memory"];
+                    "application/json": boolean;
                 };
             };
             /** @description Validation Error */
@@ -971,26 +596,28 @@ export interface operations {
             };
         };
     };
-    create_room_v1_rooms_post: {
+    goal_tasks__key__goal_put: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                key: string;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewRoom"];
+                "application/json": components["schemas"]["Goal"];
             };
         };
         responses: {
             /** @description Successful Response */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoomCreated"];
+                    "application/json": components["schemas"]["Commitment"];
                 };
             };
             /** @description Validation Error */
@@ -1004,14 +631,12 @@ export interface operations {
             };
         };
     };
-    room_history_v1_rooms__room_id__messages_get: {
+    history_tasks__key__history_get: {
         parameters: {
-            query?: {
-                limit?: number;
-            };
+            query?: never;
             header?: never;
             path: {
-                room_id: string;
+                key: string;
             };
             cookie?: never;
         };
@@ -1023,7 +648,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Message"][];
+                    "application/json": components["schemas"]["Entry"][];
                 };
             };
             /** @description Validation Error */
@@ -1037,28 +662,128 @@ export interface operations {
             };
         };
     };
-    send_message_v1_rooms__room_id__messages_post: {
+    materials_tasks__key__materials_get: {
+        parameters: {
+            query: {
+                audience: "owner" | "implement" | "review" | "public";
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_tasks__key__runs_post: {
+        parameters: {
+            query: {
+                purpose: "implement" | "review" | "verify";
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_tasks__key__runs__run__decision_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                room_id: string;
+                key: string;
+                run: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Message"];
+                "application/json": components["schemas"]["Choice"];
             };
         };
         responses: {
             /** @description Successful Response */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Message"];
+                    "application/json": components["schemas"]["Commitment"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    state_tasks__key__state_post: {
+        parameters: {
+            query: {
+                state: "active" | "paused" | "withdrawn" | "fulfilled";
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Commitment"];
                 };
             };
             /** @description Validation Error */

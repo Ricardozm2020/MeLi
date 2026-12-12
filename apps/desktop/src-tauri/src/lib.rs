@@ -1,6 +1,3 @@
-// The Rust layer is where local-only concerns live: launching the Python core,
-// OS keychain access, and (later) end-to-end encryption for messaging.
-
 mod core;
 
 use std::process::Child;
@@ -27,7 +24,7 @@ pub fn run() {
             let child = match core::ensure_core() {
                 Ok(child) => child,
                 Err(err) => {
-                    // The UI shows "core not running" and falls back to sample data.
+                    // The task panel shows the disconnected state.
                     eprintln!("{err}");
                     None
                 }

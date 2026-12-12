@@ -1,7 +1,7 @@
 [project]
 name = "meli"
 version = "0.0.1"
-description = "MeLi core: a privacy-first personal agent with a context broker, personal memory and built-in messaging."
+description = "MeLi core: local-first personal commitments and offline assistants."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
@@ -14,13 +14,9 @@ dependencies = [
     "httpx>=0.27",
 ]
 
-[project.optional-dependencies]
-# The agent runtime. Kept optional so the core (broker, memory, messaging)
-# can be developed and tested without pulling the full nanobot stack.
-nanobot = ["nanobot-ai>=0.4.2"]
-
 [project.scripts]
 meli = "meli.__main__:main"
+meli-personal = "meli.personal.__main__:main"
 
 [dependency-groups]
 dev = [

@@ -19,7 +19,6 @@ jobs:
     outputs:
       core: ${{ steps.filter.outputs.core }}
       desktop: ${{ steps.filter.outputs.desktop }}
-      matrix: ${{ steps.filter.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -32,11 +31,7 @@ jobs:
               - '.github/workflows/ci.yml'
             desktop:
               - 'apps/desktop/**'
-              - '.github/workflows/ci.yml'
-            matrix:
-              - 'core/src/meli/messaging/**'
-              - 'core/tests/test_matrix.py'
-              - 'scripts/dev-synapse.sh'
+              - 'scripts/check-desktop.py'
               - '.github/workflows/ci.yml'
 
   # Names in the Markdown docs (paths, routes, settings, classes) must exist.
@@ -81,27 +76,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
-
-  # Messaging against a real Matrix homeserver (a throwaway local Synapse).
-  matrix:
-    needs: changes
-    if: needs.changes.outputs.matrix == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-          cache-dependency-glob: core/uv.lock
-      - name: Start Synapse
-        run: scripts/dev-synapse.sh --daemon
-      - name: Matrix integration tests
-        working-directory: core
-        env:
-          MELI_MATRIX_URL: http://localhost:8008
-        run: |
-          uv sync --locked
-          uv run pytest tests/test_matrix.py -v
+      - run: uv run python -m meli.personal.demo
 
   desktop:
     needs: changes
@@ -126,6 +101,10 @@ jobs:
           pnpm exec openapi-typescript src/api/openapi.json -o /tmp/schema.d.ts
           diff -u src/api/schema.d.ts /tmp/schema.d.ts || (echo "Run scripts/gen-api.sh and commit the result" && exit 1)
       - run: pnpm build
+      - uses: astral-sh/setup-uv@v6
+      - name: Verify desktop against a restarted personal core
+        working-directory: core
+        run: uv run --with playwright==1.61.0 python ../scripts/check-desktop.py
       # Only what `cargo check` needs to link against WebKitGTK; no recommends.
       - name: Install Tauri system dependencies
         run: |

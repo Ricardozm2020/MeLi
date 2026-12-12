@@ -1,28 +1,84 @@
-def test_memory_preview_and_audit_flow(client):
-    assert client.get("/health").json()["status"] == "ok"
+import json
+import subprocess
+import sys
 
-    m = client.post("/v1/memories", json={"content": "uses FastAPI", "sensitivity": 0}).json()
-    client.post("/v1/memories", json={"content": "home address", "sensitivity": 2})
+from fastapi.testclient import TestClient
 
-    pkg = client.post(
-        "/v1/context/preview",
-        json={"task": "write an API", "recipient": {"name": "claude-code", "trust_ceiling": 1}},
-    ).json()
-    assert [i["id"] for i in pkg["shared"]] == [m["id"]]
-    assert len(pkg["pending_approval"]) == 1
-    assert client.get("/v1/audit").json()[0]["recipient"] == "claude-code"
-
-    assert client.delete(f"/v1/memories/{m['id']}").status_code == 204
-    assert len(client.get("/v1/memories").json()) == 1
+from meli.app import create_app
 
 
-def test_messages_from_humans_and_agents_share_a_room(client):
-    for sender in ("me", "agent:assistant"):
-        r = client.post(
-            "/v1/rooms/r1/messages", json={"room_id": "r1", "sender_id": sender, "body": "hi"}
+def test_task_lifecycle_crosses_cli_and_http(tmp_path):
+    def cli(*args):
+        return json.loads(
+            subprocess.check_output(
+                [sys.executable, "-m", "meli.personal", "--root", str(tmp_path), *args]
+            )
         )
-        assert r.status_code == 201
-    assert [m["sender_id"] for m in client.get("/v1/rooms/r1/messages").json()] == [
-        "me",
-        "agent:assistant",
-    ]
+
+    item = cli("create", "work", "case", "proof")
+    key = item["id"]
+    url = f"/tasks/{key}"
+    with TestClient(create_app(tmp_path)) as client:
+        assert client.get(url).json() == item
+        assert client.get("/v1/memories").status_code == 404
+        assert client.get("/tasks/missing").status_code == 404
+        assert (
+            client.put(url + "/goal", json={"title": "focus", "priority": 8}).json()["goal"][
+                "priority"
+            ]
+            == 8
+        )
+        assert client.get("/tasks").json()["recommendations"] == cli("agenda")
+        event = {"source": "me", "kind": "revision", "value": "C", "at": 12, "key": "v"}
+        assert client.post(url + "/events", json=event).json() is True
+        assert client.post(url + "/events", json=event).json() is False
+        preview = client.post(url + "/runs?purpose=review").json()
+        assert preview["status"] == "pending"
+    with TestClient(create_app(tmp_path)) as client:
+        decision = f"{url}/runs/{preview['id']}/decision"
+        task = client.post(decision, json={"decision": "approve"}).json()
+        assert task == cli("show", key)
+        assert task["runs"][0]["receipt"] == "simulation: review C"
+        assert client.post(decision, json={"decision": "approve"}).status_code == 409
+        events = client.get(url + "/history").json()
+        assert events == cli("history")
+        assert [e["event"] for e in events] == [
+            "created",
+            "goal",
+            "revision",
+            "preview",
+            "approve",
+            "started",
+            "returned",
+        ]
+        assert client.post(url + "/state?state=withdrawn").json()["state"] == "withdrawn"
+        assert client.get(url + "/materials?audience=public").json() == {
+            "fields": {},
+            "draft": None,
+        }
+
+
+def test_only_confirmed_fields_reach_executor(tmp_path):
+    with TestClient(create_app(tmp_path)) as client:
+        created = client.post(
+            "/tasks",
+            json={
+                "goal": {"title": "work"},
+                "objective": "task",
+                "acceptance": "done",
+                "private": "do not share",
+                "prior": "declined",
+            },
+        )
+        assert created.status_code == 201
+        url = "/tasks/" + created.json()["id"]
+        item = client.post(url + "/runs?purpose=implement").json()
+        result = client.post(
+            url + "/runs/" + item["id"] + "/decision",
+            json={"decision": "partial", "omit": ["prior"]},
+        ).json()
+        fields = result["runs"][0]["proposal"]["content"]
+        assert fields == {"objective": "task", "acceptance": "done", "revision": ""}
+        assert client.post(url + "/state?state=paused").json()["state"] == "paused"
+        assert client.post(url + "/runs?purpose=review").status_code == 409
+        assert client.post(url + "/state?state=active").json()["state"] == "active"
