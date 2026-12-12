@@ -412,6 +412,7 @@ export interface components {
              * @default []
              */
             reminders: string[];
+            remote?: components["schemas"]["FollowUp"] | null;
             /**
              * Resolved Reviews
              * @default []
@@ -547,6 +548,35 @@ export interface components {
             source: string;
             /** Text */
             text: string;
+        };
+        /** FollowUp */
+        FollowUp: {
+            /** Checked */
+            checked?: number | null;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Review
+             * @default
+             */
+            review: string;
+            /**
+             * State
+             * @default
+             */
+            state: string;
+            /** Target */
+            target: string;
+            /** Updated */
+            updated?: number | null;
+            /**
+             * Version
+             * @default
+             */
+            version: string;
         };
         /** Goal */
         Goal: {
@@ -687,6 +717,11 @@ export interface components {
              * @default
              */
             directory: string;
+            /**
+             * Github
+             * @default
+             */
+            github: string;
         };
         /** ValidationError */
         ValidationError: {

@@ -4,18 +4,22 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from meli.personal.domain import Commitment, Observation
+from meli.context import ContextBroker
+from meli.personal.domain import Commitment, FollowUp, Observation
+from meli.personal.github import GitHub
 from meli.personal.repository import Entry
 from meli.personal.service import Service
 
 
 class Source(BaseModel):
     directory: str = ""
+    github: str = ""
 
 
 class Monitor:
     def __init__(self, service: Service):
         self.service = service
+        self.github = GitHub(service)
 
     def enable(self, enabled: bool) -> bool:
         with self.service.store.transaction() as (desk, log):
@@ -30,6 +34,8 @@ class Monitor:
         return enabled
 
     def configure(self, key: str, source: Source):
+        if source.github:
+            ContextBroker.github_requests(source.github)
         directory = ""
         if source.directory:
             path = Path(source.directory).expanduser()
@@ -40,6 +46,16 @@ class Monitor:
             task = desk.tasks[key]
             if task.state != "active":
                 raise ValueError("inactive commitment")
+            if (task.remote.target if task.remote else "") != source.github:
+                task.remote = FollowUp(target=source.github) if source.github else None
+                log.append(
+                    Entry(
+                        at=self.service.clock(),
+                        task=key,
+                        event="github-watch",
+                        detail=source.github,
+                    )
+                )
             task.directory_cursor = {}
             task.directory = directory
             task.directory_error = ""
@@ -65,6 +81,16 @@ class Monitor:
                         log.append(Entry(task=key, at=now, event="due", detail=str(due)))
             if task.directory:
                 self.local(task)
+
+        targets = {
+            desk.tasks[k].remote.target
+            for k in keys
+            if desk.tasks[k].remote and desk.tasks[k].state == "active"
+        }
+        if targets and (manual or self.service.clock() >= desk.next_check):
+            # One public object per automatic interval, round robin across commitments.
+            target = min(targets, key=lambda name: (name <= desk.last_target, name))
+            self.github.check(target, manual)
 
     def local(self, task: Commitment):
         key, directory = task.id, task.directory

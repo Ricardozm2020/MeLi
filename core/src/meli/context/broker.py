@@ -1,3 +1,4 @@
+import re
 from collections.abc import Iterable
 
 from pydantic import BaseModel
@@ -63,6 +64,18 @@ class ContextBroker:
         # Never edit executable bytes under an approved digest.
         if any(redact(body)[1] for body in files.values()):
             raise ValueError("Remove sensitive values from the selected files before handoff")
+
+    @staticmethod
+    def github_requests(target: str) -> tuple[str, str]:
+        """The complete outbound scope for one anonymous read."""
+        match = re.fullmatch(
+            r"([a-zA-Z0-9][a-zA-Z0-9-]*)/([a-zA-Z0-9_-][a-zA-Z0-9_.-]*)#([1-9][0-9]*)", target
+        )
+        if not match or redact(target)[1]:
+            raise ValueError("Expected a public owner/repository#number")
+        owner, repo, number = match.groups()
+        url = f"https://api.github.com/repos/{owner}/{repo}/pulls/{number}"
+        return url, url + "/reviews?per_page=100"
 
     def prepare(
         self,
