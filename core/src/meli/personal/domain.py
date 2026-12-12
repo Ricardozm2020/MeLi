@@ -97,7 +97,14 @@ class Commitment(BaseModel):
     def observe(self, event: Observation) -> bool:
         if any((e.source, e.key) == (event.source, event.key) for e in self.observations):
             return False
+        # Retain the original observation even when a more recent version won.
+        outdated = any(
+            e.source == event.source and e.kind == event.kind and e.at > event.at
+            for e in self.observations
+        )
         self.observations.append(event)
+        if outdated:
+            return False
         if self.state in ("withdrawn", "fulfilled"):
             return False
         if event.kind == "withdraw":
@@ -110,20 +117,25 @@ class Commitment(BaseModel):
                 if run.status in ("ready", "pending"):
                     run.status = "expired"
         elif event.kind == "deadline":
-            self.goal.due = int(event.value)
+            due = int(event.value)
+            if due == self.goal.due:
+                return False
+            self.goal.due = due
         elif event.kind == "conflict":
             if self.conflict == event.value:
                 return False
             self.conflict = event.value
-            self.reminders.append(event.value)
+            if event.value:
+                self.reminders.append(event.value)
         else:
             self.waiting = event.kind == "waiting"
         return True
 
     def verified(self) -> Evidence | None:
-        return next(
-            (e for e in reversed(self.evidence) if e.verified and e.revision == self.revision),
-            None,
+        return max(
+            (e for e in self.evidence if e.verified and e.revision == self.revision),
+            key=lambda e: e.at,
+            default=None,
         )
 
     def materials(self, audience: Audience) -> dict[str, str]:
@@ -218,5 +230,10 @@ class Desk(BaseModel):
             return (not urgent, goal.minutes > minutes, -goal.priority, goal.minutes)
 
         return sorted(
-            (x for x in self.tasks.values() if x.state == "active" and not x.waiting), key=order
+            (
+                x
+                for x in self.tasks.values()
+                if x.state == "active" and x.next_step() not in ("wait", "started", "ready")
+            ),
+            key=order,
         )
