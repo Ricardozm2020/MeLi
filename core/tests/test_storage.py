@@ -2,10 +2,7 @@ import sqlite3
 
 import pytest
 from cryptography.exceptions import InvalidTag
-from fastapi.testclient import TestClient
 
-from meli.app import create_app
-from meli.config import Settings
 from meli.context import AuditEntry, SqliteAuditLog
 from meli.memory import Memory, SqliteMemoryStore
 from meli.storage import Cipher, connect, load_or_create_key
@@ -77,21 +74,3 @@ def test_audit_task_text_is_encrypted(tmp_path, cipher):
     SqliteAuditLog(connect(db), cipher).record(_entry("quarterly salary review"))
     raw = db.read_bytes() + (tmp_path / "a.db-wal").read_bytes()
     assert b"salary" not in raw
-
-
-def test_api_persists_across_restarts(settings):
-    client = TestClient(create_app(settings))
-    m = client.post("/v1/memories", json={"content": "prefers tea"}).json()
-    client.patch(f"/v1/memories/{m['id']}", json={"content": "prefers green tea"})
-    client.post("/v1/context/preview", json={"task": "t", "recipient": {"name": "codex"}})
-
-    restarted = TestClient(create_app(settings))
-    assert restarted.get(f"/v1/memories/{m['id']}").json()["content"] == "prefers green tea"
-    assert restarted.get("/v1/audit/verify").json() == {"entries": 1, "intact": True}
-    assert restarted.get("/v1/memories/nope").status_code == 404
-
-
-def test_memory_mode_needs_no_disk(tmp_path):
-    client = TestClient(create_app(Settings(data_dir=tmp_path / "x", storage="memory")))
-    client.post("/v1/memories", json={"content": "c"})
-    assert not (tmp_path / "x").exists()

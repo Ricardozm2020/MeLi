@@ -10,8 +10,8 @@ from cryptography.exceptions import InvalidTag
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.testclient import TestClient
 
+from meli.__main__ import HOST
 from meli.app import create_app
-from meli.config import Settings
 from meli.context import ApprovalRequest, Recipient, SqliteApprovalStore
 from meli.memory import Memory, SqliteMemoryStore
 from meli.storage import Cipher, db, load_or_create_key
@@ -33,13 +33,11 @@ def _module(path: Path) -> str:
     return ".".join(("meli", *path.relative_to(SRC).with_suffix("").parts))
 
 
-def test_only_the_runtime_package_touches_nanobot():
-    # Upstream nanobot changes stay behind meli.runtime, so it can be swapped.
+def test_no_implicit_model_providers():
     offenders = [
         _module(p)
         for p in SRC.rglob("*.py")
-        if not _module(p).startswith("meli.runtime")
-        and any(n == "nanobot" or n.startswith("nanobot.") for n in _imports(p))
+        if any(n.split(".")[0] in {"nanobot", "openai", "anthropic"} for n in _imports(p))
     ]
     assert offenders == []
 
@@ -58,14 +56,14 @@ def test_policy_does_not_depend_on_relevance():
 
 
 def test_core_listens_on_localhost_by_default():
-    assert Settings().host == "127.0.0.1"
+    assert HOST == "127.0.0.1"
 
 
 DESKTOP_ORIGINS = {"http://localhost:1420", "tauri://localhost", "http://tauri.localhost"}
 
 
 def test_only_desktop_origins_may_call_the_core():
-    app = create_app(Settings(storage="memory"))
+    app = create_app(Path.cwd())
     [cors] = [m for m in app.user_middleware if m.cls is CORSMiddleware]
     assert set(cors.kwargs["allow_origins"]) == DESKTOP_ORIGINS
     assert cors.kwargs.get("allow_origin_regex") is None
@@ -73,7 +71,7 @@ def test_only_desktop_origins_may_call_the_core():
 
     def preflight(origin: str) -> str | None:
         r = client.options(
-            "/v1/memories",
+            "/tasks",
             headers={"Origin": origin, "Access-Control-Request-Method": "GET"},
         )
         return r.headers.get("access-control-allow-origin")
@@ -150,7 +148,7 @@ def test_applied_migrations_are_never_edited():
 
 def test_desktop_api_schema_is_current():
     # The desktop client is generated from this schema; run scripts/gen-api.sh.
-    schema = json.dumps(create_app(Settings(storage="memory")).openapi(), indent=2, sort_keys=True)
+    schema = json.dumps(create_app(Path.cwd()).openapi(), indent=2, sort_keys=True)
     checked_in = SRC.parents[2] / "apps" / "desktop" / "src" / "api" / "openapi.json"
     assert checked_in.read_text() == schema + "\n", "run scripts/gen-api.sh and commit the result"
 

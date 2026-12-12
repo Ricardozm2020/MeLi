@@ -1,346 +1,250 @@
 {
   "components": {
     "schemas": {
-      "AcpEvent": {
-        "description": "Something the agent asked for during a run, kept for the audit trail.",
+      "Board": {
         "properties": {
-          "allowed": {
-            "title": "Allowed",
-            "type": "boolean"
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "title": "Recommendations",
+            "type": "array"
           },
-          "detail": {
-            "title": "Detail",
-            "type": "string"
-          },
-          "kind": {
-            "title": "Kind",
-            "type": "string"
+          "tasks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Commitment"
+            },
+            "title": "Tasks",
+            "type": "object"
           }
         },
         "required": [
-          "kind",
-          "detail",
-          "allowed"
+          "tasks",
+          "recommendations"
         ],
-        "title": "AcpEvent",
+        "title": "Board",
         "type": "object"
       },
-      "ApprovalRequest": {
-        "description": "A delegation waiting for the user to approve sensitive context.",
+      "Choice": {
         "properties": {
-          "approved_ids": {
+          "decision": {
+            "enum": [
+              "approve",
+              "partial",
+              "deny"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "omit": {
             "default": [],
             "items": {
               "type": "string"
             },
-            "title": "Approved Ids",
+            "title": "Omit",
+            "type": "array"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "Choice",
+        "type": "object"
+      },
+      "Commitment": {
+        "properties": {
+          "acceptance": {
+            "title": "Acceptance",
+            "type": "string"
+          },
+          "conflict": {
+            "default": "",
+            "title": "Conflict",
+            "type": "string"
+          },
+          "evidence": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Evidence",
             "type": "array"
           },
-          "candidate_ids": {
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "objective": {
+            "title": "Objective",
+            "type": "string"
+          },
+          "observations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Observation"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "prior": {
+            "default": "",
+            "title": "Prior",
+            "type": "string"
+          },
+          "private": {
+            "default": "",
+            "title": "Private",
+            "type": "string"
+          },
+          "reminders": {
+            "default": [],
             "items": {
               "type": "string"
             },
-            "title": "Candidate Ids",
+            "title": "Reminders",
             "type": "array"
           },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
+          "revision": {
+            "default": "",
+            "title": "Revision",
             "type": "string"
           },
-          "decided_at": {
+          "runs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "state": {
+            "default": "active",
+            "enum": [
+              "active",
+              "paused",
+              "withdrawn",
+              "fulfilled"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "waiting": {
+            "default": false,
+            "title": "Waiting",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "goal",
+          "objective",
+          "acceptance"
+        ],
+        "title": "Commitment",
+        "type": "object"
+      },
+      "Entry": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "integer"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "run": {
+            "default": "",
+            "title": "Run",
+            "type": "string"
+          },
+          "task": {
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "event",
+          "task"
+        ],
+        "title": "Entry",
+        "type": "object"
+      },
+      "Evidence": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "integer"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "verified": {
+            "default": false,
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revision",
+          "source",
+          "at",
+          "result"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "Goal": {
+        "properties": {
+          "due": {
             "anyOf": [
               {
-                "format": "date-time",
-                "type": "string"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Decided At"
+            "title": "Due"
           },
-          "denied_ids": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Denied Ids",
-            "type": "array"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "package": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ContextPackage"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "pending_ids": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Pending Ids",
-            "type": "array"
-          },
-          "recipient": {
-            "$ref": "#/components/schemas/Recipient"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ApprovalStatus",
-            "default": "pending"
-          },
-          "task": {
-            "title": "Task",
-            "type": "string"
-          }
-        },
-        "required": [
-          "task",
-          "recipient",
-          "candidate_ids",
-          "pending_ids"
-        ],
-        "title": "ApprovalRequest",
-        "type": "object"
-      },
-      "ApprovalStatus": {
-        "enum": [
-          "pending",
-          "approved",
-          "partial",
-          "denied"
-        ],
-        "title": "ApprovalStatus",
-        "type": "string"
-      },
-      "AuditEntry": {
-        "description": "A record of context that left (or was held back from) the core.",
-        "properties": {
-          "at": {
-            "format": "date-time",
-            "title": "At",
-            "type": "string"
-          },
-          "pending_approval": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Pending Approval",
-            "type": "array"
-          },
-          "recipient": {
-            "title": "Recipient",
-            "type": "string"
-          },
-          "shared": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Shared",
-            "type": "array"
-          },
-          "task": {
-            "title": "Task",
-            "type": "string"
-          },
-          "withheld": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Withheld",
-            "type": "array"
-          }
-        },
-        "required": [
-          "recipient",
-          "task",
-          "shared",
-          "withheld",
-          "pending_approval"
-        ],
-        "title": "AuditEntry",
-        "type": "object"
-      },
-      "AuditStatus": {
-        "properties": {
-          "entries": {
-            "title": "Entries",
+          "minutes": {
+            "default": 15,
+            "exclusiveMinimum": 0.0,
+            "title": "Minutes",
             "type": "integer"
           },
-          "intact": {
-            "title": "Intact",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "entries",
-          "intact"
-        ],
-        "title": "AuditStatus",
-        "type": "object"
-      },
-      "ContextItem": {
-        "description": "One unit of personal context that could be handed to another agent.",
-        "properties": {
-          "content": {
-            "title": "Content",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "sensitivity": {
-            "$ref": "#/components/schemas/Sensitivity",
-            "default": 1
-          },
-          "source": {
-            "default": "user",
-            "title": "Source",
-            "type": "string"
-          },
-          "tags": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Tags",
-            "type": "array",
-            "uniqueItems": true
-          }
-        },
-        "required": [
-          "content"
-        ],
-        "title": "ContextItem",
-        "type": "object"
-      },
-      "ContextPackage": {
-        "description": "The minimal context prepared for one delegated task.",
-        "properties": {
-          "pending_approval": {
-            "items": {
-              "$ref": "#/components/schemas/ContextItem"
-            },
-            "title": "Pending Approval",
-            "type": "array"
-          },
-          "recipient": {
-            "title": "Recipient",
-            "type": "string"
-          },
-          "redactions": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/RedactionNote"
-            },
-            "title": "Redactions",
-            "type": "array"
-          },
-          "shared": {
-            "items": {
-              "$ref": "#/components/schemas/ContextItem"
-            },
-            "title": "Shared",
-            "type": "array"
-          },
-          "task": {
-            "title": "Task",
-            "type": "string"
-          },
-          "withheld": {
-            "items": {
-              "$ref": "#/components/schemas/ContextItem"
-            },
-            "title": "Withheld",
-            "type": "array"
-          }
-        },
-        "required": [
-          "recipient",
-          "task",
-          "shared",
-          "withheld",
-          "pending_approval"
-        ],
-        "title": "ContextPackage",
-        "type": "object"
-      },
-      "Decision": {
-        "properties": {
-          "approve": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Approve",
-            "type": "array"
-          }
-        },
-        "title": "Decision",
-        "type": "object"
-      },
-      "DelegationPlan": {
-        "properties": {
-          "approval": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ApprovalRequest"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "package": {
-            "$ref": "#/components/schemas/ContextPackage"
-          }
-        },
-        "required": [
-          "package"
-        ],
-        "title": "DelegationPlan",
-        "type": "object"
-      },
-      "DelegationRequest": {
-        "properties": {
-          "limit": {
-            "default": 10,
-            "title": "Limit",
+          "priority": {
+            "default": 0,
+            "title": "Priority",
             "type": "integer"
           },
-          "pinned_memory_ids": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Pinned Memory Ids",
-            "type": "array"
-          },
-          "recipient": {
-            "$ref": "#/components/schemas/Recipient"
-          },
-          "task": {
-            "title": "Task",
+          "title": {
+            "minLength": 1,
+            "title": "Title",
             "type": "string"
           }
         },
         "required": [
-          "task",
-          "recipient"
+          "title"
         ],
-        "title": "DelegationRequest",
+        "title": "Goal",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -356,213 +260,87 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
-      "Memory": {
-        "description": "Something the agent remembers about the user.\n\n``evidence`` keeps the provenance, so the agent can answer\n\"why do you think that?\" and the user can correct or delete it.",
+      "NewTask": {
         "properties": {
-          "content": {
-            "title": "Content",
+          "acceptance": {
+            "title": "Acceptance",
             "type": "string"
           },
-          "evidence": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Evidence",
-            "type": "array"
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
           },
-          "id": {
-            "title": "Id",
+          "objective": {
+            "title": "Objective",
             "type": "string"
           },
-          "sensitivity": {
-            "$ref": "#/components/schemas/Sensitivity",
-            "default": 1
+          "prior": {
+            "default": "",
+            "title": "Prior",
+            "type": "string"
           },
-          "tags": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Tags",
-            "type": "array",
-            "uniqueItems": true
+          "private": {
+            "default": "",
+            "title": "Private",
+            "type": "string"
           },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
+          "revision": {
+            "default": "",
+            "title": "Revision",
             "type": "string"
           }
         },
         "required": [
-          "content"
+          "goal",
+          "objective",
+          "acceptance"
         ],
-        "title": "Memory",
+        "title": "NewTask",
         "type": "object"
       },
-      "MemoryUpdate": {
+      "Observation": {
         "properties": {
-          "content": {
-            "title": "Content",
-            "type": "string"
-          }
-        },
-        "required": [
-          "content"
-        ],
-        "title": "MemoryUpdate",
-        "type": "object"
-      },
-      "Message": {
-        "properties": {
-          "body": {
-            "title": "Body",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "mentions": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Mentions",
-            "type": "array"
-          },
-          "room_id": {
-            "title": "Room Id",
-            "type": "string"
-          },
-          "sender_id": {
-            "title": "Sender Id",
-            "type": "string"
-          },
-          "sent_at": {
-            "format": "date-time",
-            "title": "Sent At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "room_id",
-          "sender_id",
-          "body"
-        ],
-        "title": "Message",
-        "type": "object"
-      },
-      "NewRoom": {
-        "properties": {
-          "invite": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Invite",
-            "type": "array"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "NewRoom",
-        "type": "object"
-      },
-      "PreviewRequest": {
-        "properties": {
-          "memory_ids": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Memory Ids"
-          },
-          "recipient": {
-            "$ref": "#/components/schemas/Recipient"
-          },
-          "task": {
-            "title": "Task",
-            "type": "string"
-          }
-        },
-        "required": [
-          "task",
-          "recipient"
-        ],
-        "title": "PreviewRequest",
-        "type": "object"
-      },
-      "Recipient": {
-        "description": "An agent that may receive context, e.g. Claude Code or Codex.",
-        "properties": {
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "trust_ceiling": {
-            "$ref": "#/components/schemas/Sensitivity",
-            "default": 0
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "Recipient",
-        "type": "object"
-      },
-      "RedactionNote": {
-        "properties": {
-          "count": {
-            "title": "Count",
+          "at": {
+            "title": "At",
             "type": "integer"
           },
-          "item_id": {
-            "title": "Item Id",
+          "key": {
+            "title": "Key",
             "type": "string"
           },
           "kind": {
+            "enum": [
+              "revision",
+              "review",
+              "withdraw",
+              "deadline",
+              "conflict",
+              "waiting"
+            ],
             "title": "Kind",
             "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
           }
         },
         "required": [
-          "item_id",
+          "source",
+          "key",
+          "at",
           "kind",
-          "count"
+          "value"
         ],
-        "title": "RedactionNote",
+        "title": "Observation",
         "type": "object"
       },
-      "RoomCreated": {
+      "Preview": {
         "properties": {
-          "room_id": {
-            "title": "Room Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "room_id"
-        ],
-        "title": "RoomCreated",
-        "type": "object"
-      },
-      "RunRequest": {
-        "properties": {
-          "agent": {
-            "title": "Agent",
-            "type": "string"
-          },
-          "approval_id": {
+          "draft": {
             "anyOf": [
               {
                 "type": "string"
@@ -571,69 +349,150 @@
                 "type": "null"
               }
             ],
-            "title": "Approval Id"
+            "title": "Draft"
           },
-          "cwd": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cwd"
-          },
-          "limit": {
-            "default": 10,
-            "title": "Limit",
-            "type": "integer"
-          },
-          "pinned_memory_ids": {
-            "default": [],
-            "items": {
+          "fields": {
+            "additionalProperties": {
               "type": "string"
             },
-            "title": "Pinned Memory Ids",
-            "type": "array"
+            "title": "Fields",
+            "type": "object"
+          }
+        },
+        "required": [
+          "fields",
+          "draft"
+        ],
+        "title": "Preview",
+        "type": "object"
+      },
+      "Proposal": {
+        "properties": {
+          "content": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Content",
+            "type": "object"
+          },
+          "purpose": {
+            "enum": [
+              "review",
+              "implement",
+              "verify"
+            ],
+            "title": "Purpose",
+            "type": "string"
           },
           "recipient": {
-            "$ref": "#/components/schemas/Recipient"
+            "title": "Recipient",
+            "type": "string"
           },
-          "task": {
-            "title": "Task",
+          "revision": {
+            "title": "Revision",
             "type": "string"
           }
         },
         "required": [
-          "task",
           "recipient",
-          "agent"
+          "purpose",
+          "revision",
+          "content"
         ],
-        "title": "RunRequest",
+        "title": "Proposal",
         "type": "object"
       },
-      "RunResult": {
+      "Recommendation": {
         "properties": {
-          "approval": {
+          "due": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ApprovalRequest"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Due"
           },
-          "events": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/AcpEvent"
-            },
-            "title": "Events",
-            "type": "array"
+          "fits": {
+            "title": "Fits",
+            "type": "boolean"
           },
-          "output": {
+          "last_checked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "selected": {
+            "title": "Selected",
+            "type": "boolean"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "urgent": {
+            "title": "Urgent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "task_id",
+          "step",
+          "priority",
+          "minutes",
+          "due",
+          "urgent",
+          "fits",
+          "stale",
+          "selected",
+          "last_checked"
+        ],
+        "title": "Recommendation",
+        "type": "object"
+      },
+      "Run": {
+        "properties": {
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approve",
+                  "partial",
+                  "deny"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "grant": {
             "anyOf": [
               {
                 "type": "string"
@@ -642,28 +501,47 @@
                 "type": "null"
               }
             ],
-            "title": "Output"
+            "title": "Grant"
           },
-          "package": {
-            "$ref": "#/components/schemas/ContextPackage"
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/Proposal"
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt"
+          },
+          "status": {
+            "default": "pending",
+            "enum": [
+              "pending",
+              "ready",
+              "denied",
+              "expired",
+              "started",
+              "unknown",
+              "returned",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
-          "package"
+          "proposal"
         ],
-        "title": "RunResult",
+        "title": "Run",
         "type": "object"
-      },
-      "Sensitivity": {
-        "description": "How sensitive a piece of context is. Higher means more restricted.",
-        "enum": [
-          0,
-          1,
-          2,
-          3
-        ],
-        "title": "Sensitivity",
-        "type": "integer"
       },
       "ValidationError": {
         "properties": {
@@ -708,8 +586,8 @@
     }
   },
   "info": {
-    "title": "meli core",
-    "version": "0.0.1"
+    "title": "MeLi Personal",
+    "version": "0.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -721,11 +599,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
                   "title": "Response Health Health Get",
-                  "type": "object"
+                  "type": "string"
                 }
               }
             },
@@ -735,24 +610,232 @@
         "summary": "Health"
       }
     },
-    "/v1/approvals": {
+    "/tasks": {
       "get": {
-        "operationId": "list_approvals_v1_approvals_get",
+        "operationId": "board_tasks_get",
         "parameters": [
           {
             "in": "query",
-            "name": "status",
+            "name": "minutes",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/ApprovalStatus"
-                },
-                {
-                  "type": "null"
+              "default": 30,
+              "exclusiveMinimum": 0,
+              "title": "Minutes",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Board"
                 }
-              ],
-              "title": "Status"
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Board"
+      },
+      "post": {
+        "operationId": "create_tasks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTask"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Commitment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create"
+      }
+    },
+    "/tasks/{key}": {
+      "get": {
+        "operationId": "detail_tasks__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Commitment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detail"
+      }
+    },
+    "/tasks/{key}/events": {
+      "post": {
+        "operationId": "observe_tasks__key__events_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Observation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Observe Tasks  Key  Events Post",
+                  "type": "boolean"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Observe"
+      }
+    },
+    "/tasks/{key}/goal": {
+      "put": {
+        "operationId": "goal_tasks__key__goal_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Goal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Commitment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Goal"
+      }
+    },
+    "/tasks/{key}/history": {
+      "get": {
+        "operationId": "history_tasks__key__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
             }
           }
         ],
@@ -762,9 +845,9 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ApprovalRequest"
+                    "$ref": "#/components/schemas/Entry"
                   },
-                  "title": "Response List Approvals V1 Approvals Get",
+                  "title": "Response History Tasks  Key  History Get",
                   "type": "array"
                 }
               }
@@ -782,19 +865,34 @@
             "description": "Validation Error"
           }
         },
-        "summary": "List Approvals"
+        "summary": "History"
       }
     },
-    "/v1/approvals/{approval_id}": {
+    "/tasks/{key}/materials": {
       "get": {
-        "operationId": "get_approval_v1_approvals__approval_id__get",
+        "operationId": "materials_tasks__key__materials_get",
         "parameters": [
           {
             "in": "path",
-            "name": "approval_id",
+            "name": "key",
             "required": true,
             "schema": {
-              "title": "Approval Id",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "audience",
+            "required": true,
+            "schema": {
+              "enum": [
+                "owner",
+                "implement",
+                "review",
+                "public"
+              ],
+              "title": "Audience",
               "type": "string"
             }
           }
@@ -804,7 +902,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApprovalRequest"
+                  "$ref": "#/components/schemas/Preview"
                 }
               }
             },
@@ -821,19 +919,81 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Get Approval"
+        "summary": "Materials"
       }
     },
-    "/v1/approvals/{approval_id}/decision": {
+    "/tasks/{key}/runs": {
       "post": {
-        "operationId": "decide_v1_approvals__approval_id__decision_post",
+        "operationId": "propose_tasks__key__runs_post",
         "parameters": [
           {
             "in": "path",
-            "name": "approval_id",
+            "name": "key",
             "required": true,
             "schema": {
-              "title": "Approval Id",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": true,
+            "schema": {
+              "enum": [
+                "implement",
+                "review",
+                "verify"
+              ],
+              "title": "Purpose",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Propose"
+      }
+    },
+    "/tasks/{key}/runs/{run}/decision": {
+      "post": {
+        "operationId": "decide_tasks__key__runs__run__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "title": "Run",
               "type": "string"
             }
           }
@@ -842,7 +1002,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Decision"
+                "$ref": "#/components/schemas/Choice"
               }
             }
           },
@@ -853,7 +1013,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DelegationPlan"
+                  "$ref": "#/components/schemas/Commitment"
                 }
               }
             },
@@ -873,314 +1033,31 @@
         "summary": "Decide"
       }
     },
-    "/v1/audit": {
-      "get": {
-        "operationId": "audit_v1_audit_get",
+    "/tasks/{key}/state": {
+      "post": {
+        "operationId": "state_tasks__key__state_post",
         "parameters": [
           {
-            "in": "query",
-            "name": "recipient",
-            "required": false,
+            "in": "path",
+            "name": "key",
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "enum": [
+                "active",
+                "paused",
+                "withdrawn",
+                "fulfilled"
               ],
-              "title": "Recipient"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AuditEntry"
-                  },
-                  "title": "Response Audit V1 Audit Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Audit"
-      }
-    },
-    "/v1/audit/verify": {
-      "get": {
-        "operationId": "audit_verify_v1_audit_verify_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuditStatus"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Audit Verify"
-      }
-    },
-    "/v1/context/preview": {
-      "post": {
-        "operationId": "preview_context_v1_context_preview_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PreviewRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContextPackage"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Preview Context"
-      }
-    },
-    "/v1/delegations/prepare": {
-      "post": {
-        "operationId": "prepare_delegation_v1_delegations_prepare_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DelegationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DelegationPlan"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Prepare Delegation"
-      }
-    },
-    "/v1/delegations/run": {
-      "post": {
-        "operationId": "run_delegation_v1_delegations_run_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RunRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RunResult"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Run Delegation"
-      }
-    },
-    "/v1/memories": {
-      "get": {
-        "operationId": "list_memories_v1_memories_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "tag",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Tag"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Memory"
-                  },
-                  "title": "Response List Memories V1 Memories Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "List Memories"
-      },
-      "post": {
-        "operationId": "add_memory_v1_memories_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Memory"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Memory"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Add Memory"
-      }
-    },
-    "/v1/memories/{memory_id}": {
-      "delete": {
-        "operationId": "delete_memory_v1_memories__memory_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "memory_id",
-            "required": true,
-            "schema": {
-              "title": "Memory Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete Memory"
-      },
-      "get": {
-        "operationId": "get_memory_v1_memories__memory_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "memory_id",
-            "required": true,
-            "schema": {
-              "title": "Memory Id",
+              "title": "State",
               "type": "string"
             }
           }
@@ -1190,7 +1067,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Memory"
+                  "$ref": "#/components/schemas/Commitment"
                 }
               }
             },
@@ -1207,192 +1084,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Get Memory"
-      },
-      "patch": {
-        "operationId": "update_memory_v1_memories__memory_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "memory_id",
-            "required": true,
-            "schema": {
-              "title": "Memory Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MemoryUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Memory"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update Memory"
-      }
-    },
-    "/v1/rooms": {
-      "post": {
-        "operationId": "create_room_v1_rooms_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewRoom"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RoomCreated"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create Room"
-      }
-    },
-    "/v1/rooms/{room_id}/messages": {
-      "get": {
-        "operationId": "room_history_v1_rooms__room_id__messages_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "room_id",
-            "required": true,
-            "schema": {
-              "title": "Room Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 50,
-              "title": "Limit",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Message"
-                  },
-                  "title": "Response Room History V1 Rooms  Room Id  Messages Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Room History"
-      },
-      "post": {
-        "operationId": "send_message_v1_rooms__room_id__messages_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "room_id",
-            "required": true,
-            "schema": {
-              "title": "Room Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Message"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Message"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Send Message"
+        "summary": "State"
       }
     }
   }

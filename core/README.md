@@ -1,10 +1,11 @@
-# core
+# Personal core
 
-Python agent core: FastAPI service, context broker, personal memory, messaging and delegation.
+Run from this directory. The desktop connects to the local service on port 8766.
 
-```bash
-uv sync                      # core only
-uv sync --extra nanobot      # with the nanobot agent runtime
+```sh
+uv sync --locked
 uv run pytest
-uv run meli                  # serves http://127.0.0.1:8765
+uv run python -m meli.personal.demo
+uv run meli-personal --help
+uv run meli
 ```

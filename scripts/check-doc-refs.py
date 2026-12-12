@@ -4,7 +4,7 @@
 Checks every `backticked` reference in tracked *.md files:
   - paths (contain "/" or a file extension) must exist
   - API routes ("GET /v1/..." or "/v1/...") must be in the OpenAPI schema
-  - MELI_* environment variables must be core settings
+  - MELI_* environment variables must be used in the implementation
   - CamelCase identifiers must appear in the source
 and every relative Markdown/HTML link must point at an existing file.
 """
@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SPAN = re.compile(r"`([^`\n]+)`")
 LINK = re.compile(r"\]\(([^)\s]+)\)|(?:src|srcset|href)=\"([^\"]+)\"")
-ROUTE = re.compile(r"^(?:(GET|POST|PUT|PATCH|DELETE) )?(/v1/\S*)$")
+ROUTE = re.compile(r"^(?:(GET|POST|PUT|PATCH|DELETE) )?(/(?:v1/|tasks|health)\S*)$")
 ENV = re.compile(r"^MELI_[A-Z_]+$")
 IDENT = re.compile(r"^[A-Z][a-z]+(?:[A-Z][a-z0-9]*)+$")
 PATHLIKE = re.compile(r"^[\w.-]+(?:/[\w.-]*)*\.?\w*/?$")
@@ -42,8 +42,7 @@ def main() -> int:
         for path, ops in schema["paths"].items()
         for method in ops
     }
-    source = "\n".join(p.read_text(errors="ignore") for p in tracked("core/src", "apps/desktop/src", "scripts"))
-    settings = (ROOT / "core/src/meli/config.py").read_text()
+    source = "\n".join(p.read_text(errors="ignore") for p in tracked("core/src", "apps/desktop/src", "apps/desktop/src-tauri/src", "scripts"))
 
     errors = []
     for doc in tracked("*.md"):
@@ -57,8 +56,7 @@ def main() -> int:
                 ):
                     errors.append(f"{doc.relative_to(ROOT)}: no API route {ref}")
             elif ENV.match(ref):
-                field = ref.removeprefix("MELI_").lower()
-                if not re.search(rf"^\s+{field}\s*:", settings, re.M) and ref not in source:
+                if ref not in source:
                     errors.append(f"{doc.relative_to(ROOT)}: unknown setting {ref}")
             elif IDENT.match(ref):
                 if not re.search(rf"\b{ref}\b", source):
