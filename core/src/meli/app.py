@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from meli.personal.decisions import Recommendation, agenda, draft, project
 from meli.personal.domain import Audience, Commitment, Decision, Experience, Goal, Observation, Run
+from meli.personal.ipc import command_server
 from meli.personal.monitor import Monitor, Source
 from meli.personal.repository import Entry, Repository
 from meli.personal.service import NewTask, Service
@@ -56,15 +57,16 @@ def create_app(root: Path, stop: Callable[[], None] | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         app.state.service = Service(Repository(root))
         app.state.monitor = Monitor(app.state.service)
-        await asyncio.to_thread(app.state.monitor.tick)
-        app.state.service.restart()
-        closing = asyncio.Event()
-        async with asyncio.TaskGroup() as group:
-            group.create_task(follow(app.state.monitor, closing))
-            try:
-                yield
-            finally:
-                closing.set()
+        async with command_server(root, app.state.service):
+            await asyncio.to_thread(app.state.monitor.tick)
+            await asyncio.to_thread(app.state.service.restart)
+            closing = asyncio.Event()
+            async with asyncio.TaskGroup() as group:
+                group.create_task(follow(app.state.monitor, closing))
+                try:
+                    yield
+                finally:
+                    closing.set()
 
     app = FastAPI(title="MeLi Personal", lifespan=lifespan)
     app.add_middleware(
