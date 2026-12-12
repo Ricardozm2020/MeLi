@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from meli.personal.decisions import agenda, draft, git_snapshot
+from meli.personal.decisions import agenda, draft, git_snapshot, project
 from meli.personal.domain import Goal, Observation
 from meli.personal.repository import Repository, home
 from meli.personal.service import NewTask, Service
@@ -43,9 +43,17 @@ def main() -> None:
             arg.add_argument("directory", type=Path)
         if cmd == "materials":
             arg.add_argument("audience", choices=["owner", "implement", "review", "public"])
+    snapshot = subs.add_parser("snapshot")
+    snapshot.add_argument("task")
+    snapshot.add_argument("files", type=Path, nargs="+")
     args = parser.parse_args()
     service = Service(Repository(args.root))
     match args.command:
+        case "snapshot":
+            files = {f.name: f.read_text(encoding="utf-8") for f in args.files}
+            if len(files) != len(args.files):
+                parser.error("duplicate filenames")
+            service.attach(args.task, files)
         case "agenda":
             items = agenda(service.store.read(), service.clock(), args.minutes)
             print(json.dumps([r.model_dump() for r in items]))
@@ -58,7 +66,7 @@ def main() -> None:
             service.revise_goal(args.task, args.goal)
         case "materials":
             task = service.store.read().tasks[args.task]
-            data = task.materials(args.audience)
+            data = project(task, args.audience)
             if args.audience == "public":
                 data["draft"] = draft(task)
             print(json.dumps(data, ensure_ascii=False))

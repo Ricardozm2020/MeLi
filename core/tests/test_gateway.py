@@ -33,10 +33,8 @@ def test_redaction_leaves_ordinary_text_alone():
         "4111 1111 1111 1111 12",
         "card 4111-1111-1111-1111 123 ok",
         "4111111111111111 99",
-        pytest.param(
-            "378282246310005 7",
-            marks=pytest.mark.xfail(strict=True, reason="15-digit Amex is not recognised yet"),
-        ),
+        "378282246310005 7",
+        "3782 822463 10005 7",
     ],
 )
 def test_card_next_to_other_digits_is_still_redacted(card):

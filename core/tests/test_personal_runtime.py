@@ -151,6 +151,14 @@ def test_recovery_at_dispatch_boundary(tmp_path, change):
     assert events.count("started") == int(change in ("none", "started"))
 
 
+def test_omitted_revision_never_leaves_in_envelope(tmp_path):
+    service, key, run = setup_task(tmp_path)
+    service.decide(key, run, "partial", ("revision",))
+    [actual] = service.executor.calls
+    assert "revision" not in actual.content and actual.revision == ""
+    assert service.store.read().tasks[key].evidence[0].revision == "A"
+
+
 def test_denial_and_pause_never_dispatch(tmp_path):
     service, key, run = setup_task(tmp_path)
     service.state(key, "paused")

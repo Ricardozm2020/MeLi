@@ -6,8 +6,10 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel
 
-from meli.personal.domain import Commitment, Decision, Goal, Observation, Proposal, Run
+from meli.context import ContextBroker
+from meli.personal.domain import Artifact, Commitment, Decision, Goal, Observation, Proposal, Run
 from meli.personal.repository import Entry, Repository
+from meli.personal.sandbox import COMMAND, Unavailable, Verifier, fingerprint
 
 
 class NewTask(BaseModel):
@@ -22,7 +24,7 @@ class NewTask(BaseModel):
 class Executor(Protocol):
     name: str
 
-    def execute(self, proposal: Proposal) -> str: ...
+    def execute(self, proposal: Proposal) -> str | Artifact: ...
 
 
 class Simulator:
@@ -86,9 +88,44 @@ class Service:
                 )
         return accepted
 
+    def attach(self, task_id: str, files: dict[str, str]) -> str:
+        version = fingerprint(files)
+        with self.store.transaction() as (desk, log):
+            task = desk.tasks[task_id]
+            if task.state != "active":
+                raise ValueError("inactive commitment")
+            task.observe(
+                Observation(
+                    source="snapshot",
+                    kind="revision",
+                    key=f"{version}:{len(task.observations)}",
+                    at=self.clock(),
+                    value=version,
+                )
+            )
+            task.snapshot = files
+            log.append(Entry(at=self.clock(), event="snapshot", task=task_id, detail=version))
+        return version
+
     def propose(self, task_id: str, purpose: Literal["review", "implement", "verify"]) -> Run:
         with self.store.transaction() as (desk, log):
-            run = desk.tasks[task_id].propose(self.executor.name, purpose)
+            task = desk.tasks[task_id]
+            verify = purpose == "verify"
+            if verify:
+                if not task.snapshot:
+                    raise ValueError("Select a Python snapshot before verification")
+                ContextBroker.check_snapshot(task.snapshot)
+            run = task.propose(Verifier.name if verify else self.executor.name, purpose)
+            content = run.proposal.content
+            if verify:
+                content = {
+                    "snapshot": ", ".join(sorted(task.snapshot)),
+                    "command": COMMAND,
+                    "revision": fingerprint(task.snapshot),
+                }
+            run.proposal = run.proposal.model_copy(
+                update={"content": ContextBroker.delivery(content)}
+            )
             log.append(
                 Entry(
                     at=self.clock(),
@@ -140,7 +177,22 @@ class Service:
         with self.store.transaction() as (desk, log):
             task = desk.tasks[task_id]
             run = find_run(task, run_id)
-            proposal = task.begin(run, self.executor.name)
+            executor: Executor = self.executor
+            if run.proposal.recipient == Verifier.name:
+                executor = Verifier(task.snapshot)
+            proposal = task.begin(run, executor.name)
+            if proposal:
+                try:
+                    if ContextBroker.delivery(proposal.content) != proposal.content:
+                        raise ValueError("disclosure policy changed")
+                    if isinstance(executor, Verifier):
+                        ContextBroker.check_snapshot(task.snapshot)
+                        if fingerprint(task.snapshot) != proposal.revision:
+                            raise ValueError("snapshot changed")
+                except ValueError as error:
+                    run.status = "expired"
+                    run.receipt = str(error)
+                    proposal = None
             if proposal is not None or run.status == "expired":
                 log.append(
                     Entry(
@@ -153,8 +205,40 @@ class Service:
                 )
         if proposal is None:
             return
-        receipt = self.executor.execute(proposal)
+        try:
+            # Internal version binding must not disclose a field the user omitted.
+            payload = proposal.model_copy(update={"revision": proposal.content.get("revision", "")})
+            result = executor.execute(payload)
+        except (OSError, Unavailable) as error:
+            result = Artifact(
+                command=proposal.purpose,
+                environment=executor.name,
+                version=proposal.revision,
+                output=str(error),
+                exit_code=-1,
+                elapsed_ms=0,
+                outcome="unavailable",
+            )
+        receipt = result if isinstance(result, str) else f"{result.command} · {result.outcome}"
         with self.store.transaction() as (desk, log):
             task = desk.tasks[task_id]
-            task.receive(find_run(task, run_id), receipt, self.clock())
+            run = find_run(task, run_id)
+            task.receive(run, receipt, self.clock())
             log.append(Entry(at=self.clock(), event="returned", task=task_id, run=run_id))
+            if isinstance(result, Artifact):
+                run.artifact = result
+                if (
+                    result.outcome == "passed"
+                    and isinstance(executor, Verifier)
+                    and result.version == proposal.revision
+                ):
+                    task.evidence[-1].verified = True
+                    log.append(
+                        Entry(
+                            at=self.clock(),
+                            event="verified",
+                            task=task_id,
+                            run=run_id,
+                            detail=result.version,
+                        )
+                    )

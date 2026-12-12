@@ -193,6 +193,7 @@ function Approval({
         <label className="choice" key={field}>
           <input
             type="checkbox"
+            disabled={run.proposal.purpose === "verify"}
             checked={!omit.includes(field)}
             onChange={(e) =>
               setOmit(
@@ -319,9 +320,51 @@ function Detail({
           ))}
       {active && (
         <section>
-          <h3>{t("下一步 · 本地模拟", "Next step · local simulation")}</h3>
+          <h3>{t("本地验证 · macOS", "Local verification · macOS")}</h3>
+          <label>
+            {t(
+              "选择同一目录的 Python 文件和测试",
+              "Choose Python files and tests from one directory",
+            )}
+            <input
+              type="file"
+              accept=".py"
+              multiple
+              onChange={(e) => {
+                const files = Array.from(e.currentTarget.files ?? []);
+                if (!files.length) return;
+                e.currentTarget.value = "";
+                submit(
+                  (async () => {
+                    const body = Object.fromEntries(
+                      await Promise.all(
+                        files.map(async (f) => [f.name, await f.text()]),
+                      ),
+                    );
+                    if (Object.keys(body).length !== files.length)
+                      throw new Error(t("文件重名", "Duplicate file names"));
+                    return unpack(
+                      core.PUT("/tasks/{key}/snapshot", {
+                        params: { path },
+                        body,
+                      }),
+                    );
+                  })(),
+                );
+              }}
+            />
+          </label>
+          {Object.keys(task.snapshot).length > 0 && (
+            <div>
+              <p>{Object.keys(task.snapshot).join(" · ")}</p>
+              <button onClick={() => propose("verify")}>
+                {purposeLabels.verify}
+              </button>
+            </div>
+          )}
+          <h3>{t("交接 · 本地模拟", "Handoff · local simulation")}</h3>
           <div className="row">
-            {(["review", "implement", "verify"] as const).map((p) => (
+            {(["review", "implement"] as const).map((p) => (
               <button key={p} onClick={() => propose(p)}>
                 {purposeLabels[p]}
               </button>
@@ -384,10 +427,27 @@ function Detail({
           </p>
         ))}
         {[...task.runs].reverse().map((run) => (
-          <p key={run.id}>
-            {run.proposal.recipient} · {label(run.status, t)}
-            <small>{run.id}</small>
-          </p>
+          <div key={run.id}>
+            <p>
+              {run.proposal.recipient} · {label(run.status, t)}
+              <small>{run.id}</small>
+            </p>
+            {run.artifact && (
+              <details>
+                <summary>
+                  {run.artifact.outcome} · {run.artifact.elapsed_ms} ms · exit{" "}
+                  {run.artifact.exit_code}
+                </summary>
+                <p>
+                  {run.artifact.environment} · {run.artifact.command} ·{" "}
+                  {run.artifact.version}
+                </p>
+                <pre style={{ whiteSpace: "pre-wrap" }}>
+                  {run.artifact.output}
+                </pre>
+              </details>
+            )}
+          </div>
         ))}
       </section>
     </article>
