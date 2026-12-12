@@ -82,3 +82,31 @@ def test_only_confirmed_fields_reach_executor(tmp_path):
         assert client.post(url + "/state?state=paused").json()["state"] == "paused"
         assert client.post(url + "/runs?purpose=review").status_code == 409
         assert client.post(url + "/state?state=active").json()["state"] == "active"
+
+
+def test_live_cli_is_handled_by_the_owner_process(tmp_path, monkeypatch):
+    import os
+
+    from meli.personal.service import Service
+
+    original = Service.create
+    writers = []
+
+    def record(self, request):
+        writers.append(os.getpid())
+        return original(self, request)
+
+    monkeypatch.setattr(Service, "create", record)
+    cmd = [sys.executable, "-m", "meli.personal", "--root", str(tmp_path)]
+    (tmp_path / "command.sock").symlink_to("/tmp/meli-missing-target/cli")
+    assert not json.loads(subprocess.check_output([*cmd, "list"]))["tasks"]
+    with TestClient(create_app(tmp_path)) as client:
+        created = json.loads(
+            subprocess.check_output([*cmd, "create", "owner", "object", "criteria"])
+        )
+        assert writers == [client.get("/tasks").json()["instance"]]
+        assert client.get("/tasks/" + created["id"]).json() == created
+        recovery = subprocess.run([*cmd, "recover"], capture_output=True, text=True)
+        assert recovery.returncode != 0 and "owned by the running core" in recovery.stderr
+    assert not (tmp_path / "command.sock").is_symlink()
+    assert json.loads(subprocess.check_output([*cmd, "show", created["id"]])) == created
