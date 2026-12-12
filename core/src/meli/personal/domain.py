@@ -57,7 +57,9 @@ class Artifact(BaseModel):
     exit_code: int
     output: str
     elapsed_ms: int
-    outcome: Literal["passed", "failed", "interrupted", "unavailable"]
+    findings: list[str] = []
+    cost_usd: int = 0
+    outcome: Literal["analyzed", "passed", "failed", "interrupted", "unavailable"]
 
 
 class Run(BaseModel):
@@ -73,10 +75,12 @@ class Run(BaseModel):
 
 
 class Experience(BaseModel):
+    id: str = Field(default_factory=identifier)
     scope: str
     source: str
     text: str
     confirmed: bool = False
+    review_first: bool = False
 
 
 class Commitment(BaseModel):
@@ -91,6 +95,7 @@ class Commitment(BaseModel):
     state: Literal["active", "paused", "withdrawn", "fulfilled"] = "active"
     waiting: bool = False
     conflict: str = ""
+    resolved_reviews: list[str] = []
     snapshot: dict[str, str] = {}
     observations: list[Observation] = []
     evidence: list[Evidence] = []
@@ -187,10 +192,10 @@ class Commitment(BaseModel):
             raise ValueError("no pending decision")
         if (
             decision == "partial"
-            and run.proposal.purpose == "verify"
             and "snapshot" in run.proposal.content
+            and {"command", "snapshot", "revision"}.intersection(omit)
         ):
-            raise ValueError("verification requires the approved snapshot")
+            raise ValueError("execution requires the approved snapshot, version and command")
         if decision == "partial":
             allowed = {k: v for k, v in run.proposal.content.items() if k not in omit}
             if not allowed or len(allowed) == len(run.proposal.content):
@@ -222,6 +227,28 @@ class Commitment(BaseModel):
             Evidence(revision=run.proposal.revision, source=run.id, at=at, result=receipt)
         )
 
+    def comparison(self) -> "Comparison":
+        current = [r for r in self.runs if r.proposal.revision == self.revision and r.artifact]
+        checks = [r.artifact.outcome for r in current if r.proposal.purpose == "verify"]
+        actions = {r.proposal.purpose: r for r in current if r.artifact.outcome == "analyzed"}
+        result = Comparison(
+            recommend_review=checks[-2:] == ["failed", "failed"] and "review" not in actions,
+            tests=checks[-1] if checks else "unverified",
+            elapsed_ms=sum(r.artifact.elapsed_ms for r in current),
+            cost_usd=sum(r.artifact.cost_usd for r in current),
+        )
+        if "implement" in actions and "review" in actions:
+            first, second = actions["implement"], actions["review"]
+            baseline = set(first.artifact.findings)
+            review = set(second.artifact.findings)
+            result.extra = sorted(review - baseline)
+            result.repeated = sorted(review & baseline)
+            result.only_first = sorted(baseline - review)
+            pair = f"{first.id}/{second.id}"
+            if baseline != review and pair not in self.resolved_reviews:
+                result.question = pair
+        return result
+
     def next_step(self) -> str:
         if self.state != "active":
             return self.state
@@ -231,7 +258,23 @@ class Commitment(BaseModel):
             return self.runs[-1].status
         if self.waiting:
             return "wait"
+        comparison = self.comparison()
+        if comparison.question:
+            return "resolve"
+        if comparison.recommend_review:
+            return "review"
         return "draft" if self.verified() else "verify"
+
+
+class Comparison(BaseModel):
+    tests: str
+    recommend_review: bool
+    elapsed_ms: int
+    cost_usd: int
+    extra: list[str] = []
+    repeated: list[str] = []
+    only_first: list[str] = []
+    question: str = ""
 
 
 class Desk(BaseModel):

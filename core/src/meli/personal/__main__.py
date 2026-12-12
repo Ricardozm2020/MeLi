@@ -43,12 +43,29 @@ def main() -> None:
             arg.add_argument("directory", type=Path)
         if cmd == "materials":
             arg.add_argument("audience", choices=["owner", "implement", "review", "public"])
+    correct = subs.add_parser("correct")
+    correct.add_argument("task")
+    correct.add_argument("text")
+    correct.add_argument("--review-first", action="store_true")
+    correct.add_argument("--confirm", action="store_true")
+    resolve = subs.add_parser("resolve")
+    resolve.add_argument("task")
+    resolve.add_argument("pair")
     snapshot = subs.add_parser("snapshot")
     snapshot.add_argument("task")
     snapshot.add_argument("files", type=Path, nargs="+")
     args = parser.parse_args()
     service = Service(Repository(args.root))
     match args.command:
+        case "correct":
+            print(
+                service.correct(
+                    args.task, args.text, args.confirm, args.review_first
+                ).model_dump_json()
+            )
+            return
+        case "resolve":
+            service.resolve(args.task, args.pair)
         case "snapshot":
             files = {f.name: f.read_text(encoding="utf-8") for f in args.files}
             if len(files) != len(args.files):

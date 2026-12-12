@@ -7,6 +7,11 @@
             "title": "Command",
             "type": "string"
           },
+          "cost_usd": {
+            "default": 0,
+            "title": "Cost Usd",
+            "type": "integer"
+          },
           "elapsed_ms": {
             "title": "Elapsed Ms",
             "type": "integer"
@@ -19,8 +24,17 @@
             "title": "Exit Code",
             "type": "integer"
           },
+          "findings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
           "outcome": {
             "enum": [
+              "analyzed",
               "passed",
               "failed",
               "interrupted",
@@ -156,6 +170,14 @@
             "title": "Reminders",
             "type": "array"
           },
+          "resolved_reviews": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Resolved Reviews",
+            "type": "array"
+          },
           "revision": {
             "default": "",
             "title": "Revision",
@@ -200,6 +222,86 @@
           "acceptance"
         ],
         "title": "Commitment",
+        "type": "object"
+      },
+      "Comparison": {
+        "properties": {
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "integer"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "integer"
+          },
+          "extra": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Extra",
+            "type": "array"
+          },
+          "only_first": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Only First",
+            "type": "array"
+          },
+          "question": {
+            "default": "",
+            "title": "Question",
+            "type": "string"
+          },
+          "recommend_review": {
+            "title": "Recommend Review",
+            "type": "boolean"
+          },
+          "repeated": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Repeated",
+            "type": "array"
+          },
+          "tests": {
+            "title": "Tests",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tests",
+          "recommend_review",
+          "elapsed_ms",
+          "cost_usd"
+        ],
+        "title": "Comparison",
+        "type": "object"
+      },
+      "Correction": {
+        "properties": {
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "review_first": {
+            "default": false,
+            "title": "Review First",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Correction",
         "type": "object"
       },
       "Entry": {
@@ -266,6 +368,43 @@
           "result"
         ],
         "title": "Evidence",
+        "type": "object"
+      },
+      "Experience": {
+        "properties": {
+          "confirmed": {
+            "default": false,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "review_first": {
+            "default": false,
+            "title": "Review First",
+            "type": "boolean"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "source",
+          "text"
+        ],
+        "title": "Experience",
         "type": "object"
       },
       "Goal": {
@@ -461,6 +600,26 @@
       },
       "Recommendation": {
         "properties": {
+          "advice": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Advice",
+            "type": "array"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/Comparison"
+          },
+          "correction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Experience"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "due": {
             "anyOf": [
               {
@@ -526,7 +685,10 @@
           "fits",
           "stale",
           "selected",
-          "last_checked"
+          "last_checked",
+          "comparison",
+          "advice",
+          "correction"
         ],
         "title": "Recommendation",
         "type": "object"
@@ -793,6 +955,55 @@
         "summary": "Detail"
       }
     },
+    "/tasks/{key}/correction": {
+      "put": {
+        "operationId": "correct_tasks__key__correction_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Correction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Experience"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Correct"
+      }
+    },
     "/tasks/{key}/events": {
       "post": {
         "operationId": "observe_tasks__key__events_post",
@@ -987,6 +1198,54 @@
           }
         },
         "summary": "Materials"
+      }
+    },
+    "/tasks/{key}/resolve": {
+      "post": {
+        "operationId": "resolve_tasks__key__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pair",
+            "required": true,
+            "schema": {
+              "title": "Pair",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Commitment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve"
       }
     },
     "/tasks/{key}/runs": {

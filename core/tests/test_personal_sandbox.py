@@ -148,3 +148,102 @@ def test_only_service_dispatches_and_only_isolation_spawns_python():
                     if path.name == "decisions.py":
                         assert ast.literal_eval(node.args[0].elts[0]) == "git"
     assert calls == {"service.py"}
+
+
+@mac
+def test_assistants_compare_real_patch_without_changing_snapshot(tmp_path):
+    service = Service(Repository(tmp_path))
+    task = service.create(
+        NewTask(
+            goal=Goal(title="interview"),
+            objective="function",
+            acceptance="None is missing",
+            prior="old-judgment",
+            private="owner-only",
+        )
+    )
+    key = task.id
+    files = {
+        "app.py": "def missing(x, memo=[]):\n    return x == None\n",
+        "test_app.py": """import unittest
+from app import missing
+class App(unittest.TestCase):
+    def test_missing(self):
+        self.assertTrue(missing(None))
+        self.assertFalse(missing(0))
+""",
+    }
+    version = service.attach(key, files)
+    first = service.propose(key, "implement")
+    assert first.proposal.content["prior"] == "old-judgment"
+    service.decide(key, first.id, "partial", ("prior",))
+    current = service.store.read().tasks[key]
+    assert current.next_step() == "verify"
+    patch = current.runs[-1].artifact
+    assert patch.outcome == "analyzed", patch.output
+    assert "+    return x is None" in patch.output and current.verified() is None
+    replaced = service.propose(key, "implement")
+    second = service.propose(key, "review")
+    with pytest.raises(ValueError, match="pending"):
+        service.decide(key, replaced.id, "approve")
+    assert "old-judgment" not in second.model_dump_json()
+    assert "owner-only" not in second.model_dump_json()
+    assert second.proposal.recipient != first.proposal.recipient
+    service.decide(key, second.id, "approve")
+    current = service.store.read().tasks[key]
+    assert current.id == key and current.revision == version and current.snapshot == files
+    assert current.runs[-2].status == "expired"
+    result = current.comparison()
+    assert result.extra == ["app.py:1: mutable default"]
+    assert result.repeated == ["app.py:2: None comparison"]
+    assert result.elapsed_ms > 0 and result.cost_usd == 0 and result.tests == "unverified"
+    assert result.question and current.next_step() == "resolve"
+    checked = verify(service, key, files)
+    assert checked.verified() and checked.comparison().tests == "passed"
+    assert draft(checked) is None and checked.next_step() == "resolve"
+    with pytest.raises(ValueError, match="pending"):
+        service.resolve(key, "wrong")
+    service.resolve(key, result.question)
+    assert version in draft(service.store.read().tasks[key])
+    assert len([e for e in service.store.history() if e.event == "started"]) == 3
+
+
+@mac
+def test_review_suggested_after_repeated_failures_only(tmp_path):
+    service, key = new_task(tmp_path)
+    bad = {
+        "test_f.py": "import unittest\nclass X(unittest.TestCase):\n def test_x(self): self.fail()"
+    }
+    assert verify(service, key, bad).next_step() == "verify"
+    task = verify(service, key, bad)
+    assert task.next_step() == "review"
+    assert [r.proposal.purpose for r in task.runs] == ["verify", "verify"]
+    assert verify(service, key, PASS).next_step() == "draft"
+
+
+def test_corrections_are_scoped_editable_and_never_grant_access(tmp_path):
+    from meli.personal.decisions import agenda
+
+    service, key = new_task(tmp_path)
+    request = NewTask(goal=Goal(title="salary"), objective="other", acceptance="ok")
+    same = service.create(request)
+    different = service.create(request.model_copy(update={"goal": Goal(title="work")}))
+
+    def row(item):
+        return next(x for x in agenda(service.store.read(), 1, 30) if x.task_id == item)
+
+    with pytest.raises(ValueError, match="candidate"):
+        service.correct(key, "automatic", True)
+    note = service.correct(key, "one time", review_first=True)
+    assert row(key).step == "review" and row(same.id).step == "verify"
+    assert row(key).correction == note and not row(same.id).advice
+    edited = service.correct(key, "repeat me", True, review_first=True)
+    assert row(same.id).step == "review" and row(different.id).step == "verify"
+    assert edited.id == note.id and edited.source == key
+    assert row(same.id).advice == ["repeat me"] and not row(different.id).advice
+    run = service.propose(same.id, "review")
+    assert run.status == "pending" and "repeat me" not in run.model_dump_json()
+    service.correct(key, "local change")
+    assert not row(same.id).advice and not any(
+        e.event == "started" for e in service.store.history()
+    )
