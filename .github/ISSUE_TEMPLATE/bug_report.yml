@@ -20,7 +20,7 @@ body:
       label: Steps to reproduce
       placeholder: |
         1. cd core && uv run meli
-        2. POST /v1/...
+        2. Open the task panel and create a commitment
   - type: input
     id: version
     attributes:
@@ -29,7 +29,7 @@ body:
     id: area
     attributes:
       label: Area
-      options: [Core, Context gateway, Memory, Messaging (Matrix), Delegation (ACP), Desktop app, Docs]
+      options: [Core, Context gateway, Evidence, Background, Offline assistants, Desktop app, Docs]
   - type: input
     id: os
     attributes:
