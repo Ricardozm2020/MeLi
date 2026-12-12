@@ -638,6 +638,14 @@ function Detail({
           <div key={run.id}>
             <p>
               {run.proposal.recipient} · {label(run.status, t)}
+              {run.status === "expired" && (
+                <small>
+                  {run.receipt === "goal changed"
+                    ? t("目标已更改", "Goal changed")
+                    : run.receipt ||
+                      t("版本或提案已更改", "Revision or proposal changed")}
+                </small>
+              )}
               <small>{run.id}</small>
             </p>
             {run.artifact && (

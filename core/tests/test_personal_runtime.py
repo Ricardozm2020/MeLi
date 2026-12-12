@@ -169,3 +169,41 @@ def test_denial_and_pause_never_dispatch(tmp_path):
     service.restart()
     assert service.executor.calls == []
     assert service.store.read().tasks[key].runs[0].status == "denied"
+
+
+@pytest.mark.parametrize("change", ["priority", "title"])
+def test_recovery_rechecks_goal_without_losing_priority_only_edits(tmp_path, change):
+    service, key, run = setup_task(tmp_path)
+    interrupt(tmp_path, key, run, "approved")
+    service.revise_goal(
+        key, Goal(title="meet" if change == "priority" else "new purpose", priority=9)
+    )
+    service.restart()
+    stored = service.store.read().tasks[key].runs[0]
+    assert stored.id == run and stored.status == ("expired" if change == "title" else "returned")
+    assert len(service.executor.calls) == int(change == "priority")
+    if change == "title":
+        expired = [e for e in service.store.history() if e.run == run and e.event == "expired"]
+        assert len(expired) == 1 and expired[0].detail == "goal changed"
+
+
+@pytest.mark.parametrize("withdraw", [False, True])
+def test_result_after_owner_decision_retains_trace_and_never_reopens(tmp_path, withdraw):
+    service, key, run = setup_task(tmp_path)
+
+    class Delayed(Recorder):
+        def execute(self, proposal):
+            assert service.store.history()[-1].event == "started"
+            if withdraw:
+                Service(Repository(tmp_path)).state(key, "withdrawn")
+            return super().execute(proposal)
+
+    service.executor = Delayed()
+    service.decide(key, run, "approve")
+    service.restart()
+    task = service.store.read().tasks[key]
+    assert len(service.executor.calls) == 1
+    assert task.runs[0].receipt == "unverified" and task.evidence[0].source == run
+    assert task.next_step() == ("withdrawn" if withdraw else "verify")
+    assert bool(task.materials("review")) != withdraw
+    assert service.store.history()[-1].event == "returned"
