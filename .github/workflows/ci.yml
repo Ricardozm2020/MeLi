@@ -27,6 +27,8 @@ jobs:
           filters: |
             core:
               - 'core/**'
+              - 'scripts/check-fresh.sh'
+              - 'scripts/check-desktop.py'
               - 'apps/desktop/src/api/openapi.json'
               - '.github/workflows/ci.yml'
             desktop:
@@ -91,6 +93,15 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - working-directory: core
         run: uv run --locked pytest tests/test_personal_sandbox.py
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: apps/desktop
+        run: pnpm install --frozen-lockfile && pnpm build
+      - run: bash scripts/check-fresh.sh
 
   desktop:
     needs: changes
