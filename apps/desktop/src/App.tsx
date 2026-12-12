@@ -241,6 +241,7 @@ function Detail({
 }) {
   const path = { key: r.task_id };
   const comparison = r.comparison;
+  const [directory, setDirectory] = useState(task.directory);
   const [lesson, setLesson] = useState(r.correction?.text ?? "");
   const [reviewFirst, setReviewFirst] = useState(
     r.correction?.review_first ?? false,
@@ -338,6 +339,52 @@ function Detail({
           ))}
       {active && (
         <section>
+          <h3>{t("持续跟进", "Follow-up")}</h3>
+          <label>
+            {t(
+              "本地事件目录（清空可取消）",
+              "Local event directory (clear to stop)",
+            )}
+            <input
+              value={directory}
+              onChange={(e) => setDirectory(e.target.value)}
+            />
+          </label>
+          <div className="row">
+            <button
+              onClick={() =>
+                submit(
+                  unpack(
+                    core.PUT("/tasks/{key}/source", {
+                      params: { path },
+                      body: { directory },
+                    }),
+                  ),
+                )
+              }
+            >
+              {t("保存来源", "Save source")}
+            </button>
+            <button
+              onClick={() =>
+                submit(
+                  unpack(
+                    core.POST("/tasks/{key}/refresh", { params: { path } }),
+                  ),
+                )
+              }
+            >
+              {t("立即检查", "Check now")}
+            </button>
+          </div>
+          {task.directory_error && (
+            <p className="warn">{task.directory_error}</p>
+          )}
+          {task.notified_due && task.notified_due === task.goal.due && (
+            <p className="warn">
+              {t("已到期", "Due")} · {time(task.notified_due)}
+            </p>
+          )}
           <h3>{t("本地验证 · macOS", "Local verification · macOS")}</h3>
           <label>
             {t(
@@ -690,6 +737,25 @@ export function App() {
             );
           })}
         </nav>
+        {online && board && (
+          <button
+            disabled={busy}
+            aria-pressed={board.background}
+            onClick={() =>
+              submit(
+                unpack(
+                  core.PUT("/background", {
+                    params: { query: { enabled: !board.background } },
+                  }),
+                ),
+              )
+            }
+          >
+            {board.background
+              ? t("后台跟进已开 · 关闭", "Background on · Stop")
+              : t("后台跟进已关 · 开启", "Background off · Start")}
+          </button>
+        )}
         <footer>
           {online
             ? t("本地核心在线", "Local core online")
