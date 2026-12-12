@@ -48,8 +48,27 @@ def exercise(browser, root):
     def click(name):
         page.get_by_role("button", name=name, exact=True).click()
 
+    def check_toggle(label, pressed):
+        button = page.get_by_role("button", name=label, exact=True)
+        expect(button).to_have_attribute("aria-pressed", str(pressed).lower())
+        page.mouse.move(0, 0)
+        ratio = button.evaluate(r"""el => {
+            const luminance = rgb => {
+                const [r,g,b] = rgb.match(/\d+/g).map(n=>Number(n)/255)
+                    .map(c => c<=0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4);
+                return 0.2126*r+0.7152*g+0.0722*b;
+            };
+            const style=getComputedStyle(el);
+            const a=luminance(style.color), b=luminance(style.backgroundColor);
+            return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+        }""")
+        assert ratio >= 4.5, (label, ratio)
+        button.click()
+
     with core(root):
         page.goto("http://localhost:1420")
+        check_toggle("Background off · Start", False)
+        expect(page.get_by_role("button", name="Background on · Stop")).to_be_enabled()
         click("＋ New commitment")
         for field, value in {
             "title": "Review the schedule",
@@ -74,6 +93,8 @@ def exercise(browser, root):
     with core(root):
         page.reload()
         click("中文")
+        check_toggle("后台跟进已开 · 关闭", True)
+        expect(page.get_by_role("button", name="后台跟进已关 · 开启")).to_be_enabled()
         click("批准并继续")
         expect(page.locator("article")).to_contain_text("已有回执")
         expect(page.locator("article")).to_contain_text("simulation: review B")

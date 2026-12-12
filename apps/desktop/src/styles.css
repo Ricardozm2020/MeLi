@@ -96,6 +96,20 @@ aside select {
   color: white;
   border-color: #6fe1c1;
 }
+aside > button[aria-pressed] {
+  color: #d3e4ea;
+  border-color: #365063;
+  background: #183449;
+}
+aside > button[aria-pressed="true"] {
+  color: #92ead1;
+  border-color: #408e7d;
+  background: #113c39;
+}
+aside > button[aria-pressed]:hover:enabled {
+  color: white;
+  border-color: #6fe1c1;
+}
 aside label {
   color: #c3d6de;
 }
