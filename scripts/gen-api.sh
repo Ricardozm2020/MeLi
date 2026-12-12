@@ -4,8 +4,8 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 (cd "$root/core" && uv run --quiet python -c \
-  "import json; from meli.app import create_app; from meli.config import Settings; \
-   print(json.dumps(create_app(Settings(storage='memory')).openapi(), indent=2, sort_keys=True))") \
+  "import json; from meli.app import create_app; from pathlib import Path; \
+   print(json.dumps(create_app(Path.cwd()).openapi(), indent=2, sort_keys=True))") \
   > "$root/apps/desktop/src/api/openapi.json"
 (cd "$root/apps/desktop" && pnpm exec openapi-typescript src/api/openapi.json -o src/api/schema.d.ts >/dev/null)
 echo "updated apps/desktop/src/api/{openapi.json,schema.d.ts}"

@@ -1,473 +1,568 @@
-import { useState } from "react";
-import { detectLocale, strings } from "./i18n";
-import { type ChatItem, type ContextItem, type MemoryItem, mock } from "./mock";
-import { CORE_URL } from "./api/client";
-import { useCore } from "./useCore";
+import { useEffect, useState } from "react";
+import {
+  core,
+  unpack,
+  type Board,
+  type Lang,
+  type Schema,
+  type Task,
+} from "./api/client";
 
-const locale = detectLocale();
-const t = strings[locale];
-const sample = mock[locale];
-const participants = sample.participants;
-// ?demo shows the sample data (used for README screenshots).
-const demo = new URLSearchParams(window.location.search).has("demo");
-
-type CardModel = Extract<ChatItem, { kind: "context" }> & {
-  recipientName: string;
-  redactions?: number;
-  onApprove?: () => void;
-  onSendAllowed?: () => void;
+type Submit = (operation: Promise<unknown>, done?: () => void) => void;
+const time = (at: number) => new Date(at * 1000).toLocaleString();
+const steps: Record<string, [string, string]> = {
+  pending: ["等待授权", "Approval needed"],
+  draft: ["已有依据", "Verified"],
+  verify: ["需要核实", "Check evidence"],
+  active: ["跟进中", "Active"],
+  paused: ["已暂停", "Paused"],
+  withdrawn: ["已撤回", "Withdrawn"],
+  fulfilled: ["已完成", "Completed"],
+  resolve: ["存在分歧", "Resolve conflict"],
+  wait: ["等待回复", "Waiting"],
+  unknown: ["结果未知", "Outcome unknown"],
+  started: ["执行中", "Running"],
+  ready: ["准备执行", "Queued"],
+  denied: ["已拒绝", "Denied"],
+  expired: ["已过期", "Expired"],
+  cancelled: ["已取消", "Cancelled"],
+  returned: ["已有回执", "Receipt recorded"],
 };
+const label = (key: string, t: Lang) => (steps[key] ? t(...steps[key]) : key);
+const groups = [
+  ["需要我决定", "Decisions"],
+  ["已备好", "Ready"],
+  ["正在等", "Waiting"],
+  ["已结束", "Closed"],
+];
+function group(step: string) {
+  if (["withdrawn", "fulfilled"].includes(step)) return 3;
+  if (["wait", "paused", "started", "ready"].includes(step)) return 2;
+  return step === "draft" ? 1 : 0;
+}
 
-type AuditRow = {
-  id: string;
-  time: string;
-  recipient: string;
-  task: string;
-  shared: number;
-  pending: number;
-  withheld: number;
-};
-
-function Avatar({ id, size = 36 }: { id: string; size?: number }) {
-  const p = participants[id];
+function Editor({
+  task,
+  t,
+  save,
+  close,
+}: {
+  task?: Task;
+  t: Lang;
+  save: (data: Schema["NewTask"]) => void;
+  close: () => void;
+}) {
   return (
-    <span
-      className={`avatar ${p.kind} av-${id}`}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
+    <form
+      className="editor"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const values = new FormData(e.currentTarget);
+        const get = (key: string) => String(values.get(key) ?? "").trim();
+        save({
+          goal: {
+            title: get("title"),
+            priority: Number(get("priority")),
+            minutes: Number(get("minutes")),
+            due: get("due") ? Date.parse(get("due")) / 1000 : null,
+          },
+          objective: get("objective"),
+          acceptance: get("acceptance"),
+          private: get("private"),
+          revision: get("revision"),
+          prior: get("prior"),
+        });
+      }}
     >
-      {p.avatar}
-    </span>
-  );
-}
-
-function Chip({ level }: { level: number }) {
-  return <span className={`chip s${level}`}>{t.sensitivity[level]}</span>;
-}
-
-function ContextRow({ item }: { item: ContextItem }) {
-  return (
-    <li>
-      <Chip level={item.sensitivity} />
-      <span className="ctx-content">{item.content}</span>
-      <span className="ctx-source">{item.source}</span>
-    </li>
-  );
-}
-
-function ContextCard({ card }: { card: CardModel }) {
-  const groups: [string, string, ContextItem[]][] = [
-    ["", t.willShare, card.shared],
-    ["pending", t.needsApproval, card.pending],
-    ["withheld", t.neverLeaves, card.withheld],
-  ];
-  return (
-    <div className="context-card">
-      <div className="context-head">
-        <span className="shield">◆</span>
-        <div>
-          <div className="context-title">{t.gatewayTo(card.recipientName)}</div>
-          <div className="context-task">
-            {t.task}: {card.task}
-          </div>
-        </div>
+      <h2>
+        {task ? t("调整目标", "Edit goal") : t("新建委托", "New commitment")}
+      </h2>
+      <label>
+        {t("个人目标", "Personal goal")}
+        <input
+          name="title"
+          defaultValue={task?.goal.title}
+          required
+          autoFocus
+        />
+      </label>
+      {!task && (
+        <>
+          <label>
+            {t("可交接的任务说明", "Shareable objective")}
+            <input name="objective" required />
+          </label>
+          <label>
+            {t("验收条件", "Acceptance criteria")}
+            <input name="acceptance" required />
+          </label>
+          <label>
+            {t("当前版本", "Current revision")}
+            <input name="revision" />
+          </label>
+          <label>
+            {t("仅自己可见的备注", "Private notes")}
+            <input name="private" />
+          </label>
+          <label>
+            {t("给接手者的历史判断", "Previous finding for implementers")}
+            <input name="prior" />
+          </label>
+        </>
+      )}
+      <div className="row">
+        <label>
+          {t("优先级（越高越先）", "Priority (higher first)")}
+          <input
+            name="priority"
+            type="number"
+            defaultValue={task?.goal.priority ?? 0}
+            required
+          />
+        </label>
+        <label>
+          {t("需要几分钟", "Minutes needed")}
+          <input
+            name="minutes"
+            type="number"
+            min={1}
+            defaultValue={task?.goal.minutes ?? 15}
+            required
+          />
+        </label>
       </div>
-      {groups
-        .filter(([, , items]) => items.length > 0)
-        .map(([cls, label, items]) => (
-          <div key={label} className={`context-group ${cls}`}>
-            <div className="group-label">{label}</div>
-            <ul>
-              {items.map((i) => (
-                <ContextRow key={i.id} item={i} />
-              ))}
-            </ul>
-          </div>
-        ))}
-      {card.redactions ? <div className="redaction-note">{t.redacted(card.redactions)}</div> : null}
-      <div className="context-actions">
-        <button className="primary" onClick={card.onApprove}>
-          {t.approve}
+      <label>
+        {t("截止时间（可选）", "Due date (optional)")}
+        <input
+          name="due"
+          type="datetime-local"
+          defaultValue={
+            task?.goal.due
+              ? new Date(
+                  task.goal.due * 1000 -
+                    new Date(task.goal.due * 1000).getTimezoneOffset() * 60000,
+                )
+                  .toISOString()
+                  .slice(0, 16)
+              : ""
+          }
+        />
+      </label>
+      <div className="row">
+        <button className="primary">{t("保存", "Save")}</button>
+        <button type="button" onClick={close}>
+          {t("取消", "Cancel")}
         </button>
-        <button onClick={card.onSendAllowed}>{t.sendAllowed}</button>
-        <span className="audit-note">{t.auditNote}</span>
       </div>
-    </div>
+    </form>
   );
 }
 
-function Message({ item }: { item: Extract<ChatItem, { kind: "message" }> }) {
-  const p = participants[item.sender];
-  const mine = item.sender === "me";
+function Approval({
+  taskKey,
+  run,
+  t,
+  submit,
+}: {
+  taskKey: string;
+  run: Schema["Run"];
+  t: Lang;
+  submit: Submit;
+}) {
+  const [omit, setOmit] = useState<string[]>([]);
+  const fields = Object.entries(run.proposal.content);
+  const decide = (deny: boolean) =>
+    submit(
+      unpack(
+        core.POST("/tasks/{key}/runs/{run}/decision", {
+          params: { path: { key: taskKey, run: run.id! } },
+          body: {
+            decision: deny ? "deny" : omit.length ? "partial" : "approve",
+            omit,
+          },
+        }),
+      ),
+    );
   return (
-    <div className={`msg ${mine ? "mine" : ""}`}>
-      {!mine && <Avatar id={item.sender} />}
-      <div className="bubble-wrap">
-        {!mine && (
-          <div className="msg-meta">
-            {p.name}
-            {p.kind === "agent" && <span className="agent-tag">Agent</span>}
-            <span className="time">{item.time}</span>
+    <section className="approval">
+      <h3>
+        {t("确认交接范围", "Approve handoff")} · {run.proposal.recipient} /{" "}
+        {run.proposal.purpose}
+      </h3>
+      {fields.map(([field, value]) => (
+        <label className="choice" key={field}>
+          <input
+            type="checkbox"
+            checked={!omit.includes(field)}
+            onChange={(e) =>
+              setOmit(
+                e.target.checked
+                  ? omit.filter((k) => k !== field)
+                  : [...omit, field],
+              )
+            }
+          />
+          <span>
+            {field} · {value || "—"}
+          </span>
+        </label>
+      ))}
+      <div className="row">
+        <button
+          className="primary"
+          disabled={omit.length === fields.length}
+          onClick={() => decide(false)}
+        >
+          {t("批准并继续", "Approve and continue")}
+        </button>
+        <button onClick={() => decide(true)}>{t("拒绝", "Deny")}</button>
+      </div>
+    </section>
+  );
+}
+
+function Detail({
+  task,
+  r,
+  t,
+  submit,
+  edit,
+}: {
+  task: Task;
+  r: Schema["Recommendation"];
+  t: Lang;
+  submit: Submit;
+  edit: () => void;
+}) {
+  const path = { key: r.task_id };
+  const active = task.state === "active";
+  const state = (state: Task["state"]) =>
+    submit(
+      unpack(
+        core.POST("/tasks/{key}/state", { params: { path, query: { state } } }),
+      ),
+    );
+  const purposeLabels = {
+    review: t("独立复核", "Independent review"),
+    implement: t("继续实施", "Continue work"),
+    verify: t("验证", "Verify"),
+  };
+  const propose = (purpose: keyof typeof purposeLabels) =>
+    submit(
+      unpack(
+        core.POST("/tasks/{key}/runs", {
+          params: { path, query: { purpose } },
+        }),
+      ),
+    );
+  const [preview, setPreview] = useState<Schema["Preview"]>();
+  useEffect(
+    () => setPreview(undefined),
+    [task.revision, task.state, task.evidence.length, task.conflict],
+  );
+  return (
+    <article>
+      <div className="row">
+        <span className="status">{label(r.step, t)}</span>
+        {r.selected && <small>{t("建议先做", "Suggested first")}</small>}
+      </div>
+      <h1>{task.goal.title}</h1>
+      <div className="meta">
+        {t("优先级", "Priority")} {r.priority} · {r.minutes} min ·{" "}
+        {r.fits
+          ? t("时间足够", "Fits your time")
+          : t("超出可用时间", "Over budget")}
+      </div>
+      {r.due && (
+        <p>
+          {r.urgent ? t("即将到期", "Due soon") : t("截止时间", "Due")} ·{" "}
+          {time(r.due)}
+        </p>
+      )}
+      <section>
+        <h3>{t("委托内容", "Objective")}</h3>
+        <p>{task.objective}</p>
+        <h3>{t("验收条件", "Acceptance criteria")}</h3>
+        <p>{task.acceptance}</p>
+        {task.private && (
+          <p className="note">
+            {t("仅自己可见", "Private")} · {task.private}
+          </p>
+        )}
+        {task.conflict && <p className="warn">{task.conflict}</p>}
+        {group(r.step) !== 3 && (
+          <div className="row">
+            <button onClick={edit}>{t("调整目标", "Edit goal")}</button>
+            <button onClick={() => state(active ? "paused" : "active")}>
+              {active ? t("暂停", "Pause") : t("继续", "Resume")}
+            </button>
+            <button onClick={() => state("fulfilled")}>
+              {t("标为完成", "Mark done")}
+            </button>
+            <button onClick={() => state("withdrawn")}>
+              {t("撤回", "Withdraw")}
+            </button>
           </div>
         )}
-        <div className="bubble">{item.body}</div>
-      </div>
-    </div>
-  );
-}
-
-function MemoryCard({
-  memory,
-  onSave,
-  onDelete,
-}: {
-  memory: MemoryItem;
-  onSave?: (content: string) => void;
-  onDelete?: () => void;
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-  if (draft !== null) {
-    return (
-      <li>
-        <textarea className="memory-edit" value={draft} onChange={(e) => setDraft(e.target.value)} />
-        <div className="memory-meta">
-          <span className="memory-actions">
-            <a onClick={() => (onSave?.(draft), setDraft(null))}>{t.save}</a> ·{" "}
-            <a onClick={() => setDraft(null)}>{t.cancel}</a>
-          </span>
-        </div>
-      </li>
-    );
-  }
-  return (
-    <li>
-      <div className="memory-text">{memory.content}</div>
-      <div className="memory-meta">
-        <Chip level={memory.sensitivity} />
-        <span>
-          {t.source}: {memory.source}
-        </span>
-        <span className="memory-actions">
-          <a onClick={() => setDraft(memory.content)}>{t.edit}</a> ·{" "}
-          <a onClick={onDelete}>{t.delete}</a>
-        </span>
-      </div>
-    </li>
-  );
-}
-
-function clock(iso: string) {
-  return new Date(iso).toLocaleTimeString(locale === "zh" ? "zh-CN" : "en", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-type View = "chat" | "memory" | "audit" | "settings";
-const VIEWS: View[] = ["chat", "memory", "audit", "settings"];
-
-function MemoryPage({ core: c }: { core: ReturnType<typeof useCore> }) {
-  const [text, setText] = useState("");
-  const [level, setLevel] = useState<0 | 1 | 2 | 3>(1);
-  const [query, setQuery] = useState("");
-  const shown = c.memories.filter((m) => m.content.toLowerCase().includes(query.toLowerCase()));
-  return (
-    <div className="page">
-      <h1>{t.memoryTitle}</h1>
-      <p className="page-intro">{t.memoryIntro}</p>
-      <form
-        className="add-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (text.trim()) void c.addMemory(text.trim(), level).then(() => setText(""));
-        }}
-      >
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t.newMemory} />
-        <select value={level} onChange={(e) => setLevel(Number(e.target.value) as 0 | 1 | 2 | 3)}>
-          {t.sensitivity.map((label, i) => (
-            <option key={label} value={i}>
-              {label}
-            </option>
+      </section>
+      {active &&
+        task.runs
+          .filter((run) => run.status === "pending")
+          .map((run) => (
+            <Approval
+              key={run.id}
+              run={run}
+              t={t}
+              taskKey={r.task_id}
+              submit={submit}
+            />
           ))}
-        </select>
-        <button className="primary" type="submit">
-          {t.addMemory}
-        </button>
-      </form>
-      <input
-        className="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={t.search}
-      />
-      <ul className="memories page-list">
-        {shown.length === 0 && <li className="empty">{t.emptyMemories}</li>}
-        {shown.map((m) => (
-          <MemoryCard
-            key={m.id}
-            memory={{
-              id: m.id!,
-              content: m.content,
-              sensitivity: m.sensitivity as 0 | 1 | 2 | 3,
-              source: m.evidence?.length ? m.evidence.join(", ") : t.manual,
-            }}
-            onSave={(content) => void c.updateMemory(m.id!, content)}
-            onDelete={() => void c.deleteMemory(m.id!)}
-          />
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function AuditPage({ core: c }: { core: ReturnType<typeof useCore> }) {
-  return (
-    <div className="page">
-      <h1>{t.auditTitle}</h1>
-      <p className="page-intro">{t.auditIntro}</p>
-      {c.auditIntact !== null && (
-        <div className={`chain ${c.auditIntact ? "ok" : "broken"}`}>
-          {c.auditIntact ? `✓ ${t.chainOk}` : `✗ ${t.chainBroken}`}
-        </div>
-      )}
-      <table className="audit-table">
-        <thead>
-          <tr>
-            <th>{t.colWhen}</th>
-            <th>{t.colTo}</th>
-            <th>{t.colTask}</th>
-            <th>{t.shared}</th>
-            <th>{t.pending}</th>
-            <th>{t.blocked}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {c.audit.map((a, i) => (
-            <tr key={i}>
-              <td>{new Date(a.at!).toLocaleString(locale === "zh" ? "zh-CN" : "en")}</td>
-              <td>{a.recipient}</td>
-              <td>{a.task}</td>
-              <td className="ok">{a.shared.length}</td>
-              <td className="wait">{a.pending_approval.length}</td>
-              <td className="no">{a.withheld.length}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {c.audit.length === 0 && <p className="empty">{t.emptyAudit}</p>}
-    </div>
-  );
-}
-
-function SettingsPage({ core: c }: { core: ReturnType<typeof useCore> }) {
-  const rows: [string, string][] = [
-    [t.coreUrl, `${CORE_URL} · ${t.core[c.status]}`],
-    [t.dataKey, t.dataKeyValue],
-    [t.language, locale === "zh" ? "简体中文" : "English"],
-  ];
-  return (
-    <div className="page">
-      <h1>{t.settingsTitle}</h1>
-      <dl className="settings">
-        {rows.map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
+      {active && (
+        <section>
+          <h3>{t("下一步 · 本地模拟", "Next step · local simulation")}</h3>
+          <div className="row">
+            {(["review", "implement", "verify"] as const).map((p) => (
+              <button key={p} onClick={() => propose(p)}>
+                {purposeLabels[p]}
+              </button>
+            ))}
+            <button
+              onClick={() =>
+                submit(
+                  unpack(
+                    core.GET("/tasks/{key}/materials", {
+                      params: { path, query: { audience: "public" } },
+                    }),
+                  ).then(setPreview),
+                )
+              }
+            >
+              {t("预览公开草稿", "Preview public draft")}
+            </button>
           </div>
+          {preview && (
+            <p>
+              {preview.draft ||
+                t("缺少当前版本的核实结果。", "Current evidence is missing.")}
+            </p>
+          )}
+        </section>
+      )}
+      <section>
+        <h3>
+          {t("证据与变更", "Evidence and changes")} · {task.revision || "—"}
+        </h3>
+        <small>
+          {t("最后核实", "Last checked")} ·{" "}
+          {r.last_checked
+            ? time(r.last_checked)
+            : t("暂无记录", "No records yet")}
+        </small>
+        {r.stale && (
+          <p className="warn">
+            {t(
+              "旧证据已过期，需要重验。",
+              "Evidence expired. Check the current version.",
+            )}
+          </p>
+        )}
+        {[...task.evidence].reverse().map((e, i) => (
+          <p key={i}>
+            {e.verified ? t("已核实", "Verified") : t("未核实", "Unverified")} ·{" "}
+            {e.revision} · {e.result}
+            <small>
+              {e.source} · {time(e.at)}
+            </small>
+          </p>
         ))}
-      </dl>
-    </div>
+        {[...task.observations].reverse().map((e, i) => (
+          <p key={i}>
+            {e.kind} · {e.value}
+            <small>
+              {e.source} · {time(e.at)}
+            </small>
+          </p>
+        ))}
+        {[...task.runs].reverse().map((run) => (
+          <p key={run.id}>
+            {run.proposal.recipient} · {label(run.status, t)}
+            <small>{run.id}</small>
+          </p>
+        ))}
+      </section>
+    </article>
   );
 }
 
 export function App() {
-  const coreState = useCore();
-  const [view, setView] = useState<View>("chat");
-  const live = !demo && coreState.status === "on";
-  const statusKey = demo ? "on" : coreState.status;
-
-  const toItem = (i: { id?: string; content: string; sensitivity: number; source: string }) =>
-    ({
-      ...i,
-      id: i.id ?? i.content,
-      sensitivity: i.sensitivity as 0 | 1 | 2 | 3,
-      source: i.source.startsWith("memory:") ? t.memorySource : i.source,
-    }) as ContextItem;
-
-  const memories: (MemoryItem & { live?: boolean })[] = live
-    ? coreState.memories.map((m) => ({
-        id: m.id!,
-        content: m.content,
-        sensitivity: m.sensitivity as 0 | 1 | 2 | 3,
-        source: m.evidence?.length ? m.evidence.join(", ") : t.manual,
-        live: true,
-      }))
-    : sample.memories;
-
-  const audit: AuditRow[] = live
-    ? coreState.audit.slice(0, 6).map((a, n) => ({
-        id: String(n),
-        time: clock(a.at!),
-        recipient: a.recipient,
-        task: a.task,
-        shared: a.shared.length,
-        pending: a.pending_approval.length,
-        withheld: a.withheld.length,
-      }))
-    : sample.audit;
-
-  const cards: CardModel[] = live
-    ? coreState.pending
-        .filter((r) => r.package)
-        .map((r) => ({
-          kind: "context" as const,
-          id: r.id!,
-          recipient: r.recipient.name,
-          recipientName: r.recipient.name,
-          task: r.task,
-          shared: r.package!.shared.map(toItem),
-          pending: r.package!.pending_approval.map(toItem),
-          withheld: r.package!.withheld.map(toItem),
-          redactions: (r.package!.redactions ?? []).reduce((n, x) => n + x.count, 0),
-          onApprove: () => void coreState.decide(r.id!, r.pending_ids),
-          onSendAllowed: () => void coreState.decide(r.id!, []),
-        }))
-    : [];
-
-  const room = sample.rooms[0];
-
+  const [zh, setZh] = useState(navigator.language.startsWith("zh"));
+  const t: Lang = (cn, en) => (zh ? cn : en);
+  const [board, setBoard] = useState<Board>();
+  const [selected, select] = useState("");
+  const [mode, setMode] = useState<"read" | "new" | "edit">("read");
+  const [error, setError] = useState("");
+  const [online, setOnline] = useState(false);
+  const [minutes, setMinutes] = useState(30);
+  const [busy, setBusy] = useState(false);
+  async function refresh() {
+    try {
+      const data = await unpack(
+        core.GET("/tasks", { params: { query: { minutes } } }),
+      );
+      setBoard(data);
+      setOnline(true);
+    } catch (err) {
+      setOnline(false);
+      setError(String(err));
+    }
+  }
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => void refresh(), 5000);
+    return () => clearInterval(timer);
+  }, [minutes]);
+  const submit: Submit = async (operation, done) => {
+    setBusy(true);
+    setError("");
+    try {
+      await operation;
+      done?.();
+      await refresh();
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const rows = board?.recommendations ?? [];
+  const row = rows.find((r) => r.task_id === selected) ?? rows[0];
+  const current = row && board?.tasks[row.task_id];
+  function save(data: Schema["NewTask"]) {
+    const saved = (item: Task) => {
+      select(item.id!);
+      setMode("read");
+    };
+    if (mode === "edit")
+      submit(
+        unpack(
+          core.PUT("/tasks/{key}/goal", {
+            params: { path: { key: row.task_id } },
+            body: data.goal,
+          }),
+        ).then(saved),
+      );
+    else submit(unpack(core.POST("/tasks", { body: data })).then(saved));
+  }
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <img src="/logo.svg" alt="" width={28} height={28} />
-          <span>MeLi</span>
-        </div>
-        <nav className="nav">
-          {t.nav.map((n, i) => (
-            <a key={n} className={VIEWS[i] === view ? "active" : ""} onClick={() => setView(VIEWS[i])}>
-              {n}
-            </a>
-          ))}
-        </nav>
-        <div className="section-label">{t.rooms}</div>
-        <ul className="rooms">
-          {sample.rooms.map((r) => (
-            <li key={r.id} className={r.active ? "active" : ""}>
-              <span className="room-name">{r.name}</span>
-              {r.unread > 0 && <span className="badge">{r.unread}</span>}
-            </li>
-          ))}
-        </ul>
-        <div className="e2ee">
-          <span className="dot" /> {t.e2ee}
-        </div>
-        <div className={`core-status ${statusKey}`}>{t.core[statusKey]}</div>
-      </aside>
-
-      {view !== "chat" && (
-        <main className="room page-wrap">
-          {!live && view !== "settings" ? (
-            <div className="page">
-              <p className="empty">{t.needsCore}</p>
-            </div>
-          ) : view === "memory" ? (
-            <MemoryPage core={coreState} />
-          ) : view === "audit" ? (
-            <AuditPage core={coreState} />
-          ) : (
-            <SettingsPage core={coreState} />
-          )}
-        </main>
-      )}
-      {view === "chat" && (
-      <main className="room">
-        <header className="room-head">
-          <div>
-            <div className="room-title">{room.name}</div>
-            <div className="room-sub">{t.roomSub}</div>
-          </div>
-          <div className="members">
-            {room.members.map((m) => (
-              <Avatar key={m} id={m} size={28} />
-            ))}
-          </div>
+    <div className="shell" lang={zh ? "zh-CN" : "en"}>
+      <aside>
+        <header>
+          <img src="/logo.svg" alt="" width="30" />
+          MeLi
+          <button className="language" onClick={() => setZh(!zh)}>
+            {zh ? "EN" : "中文"}
+          </button>
         </header>
-        {!demo && coreState.status === "off" && <div className="sample-banner">{t.sample}</div>}
-        <div className="timeline">
-          {live ? (
-            cards.length ? (
-              cards.map((c) => <ContextCard key={c.id} card={c} />)
-            ) : (
-              <div className="empty">{t.emptyTimeline}</div>
-            )
-          ) : (
-            sample.chat.map((c) =>
-              c.kind === "message" ? (
-                <Message key={c.id} item={c} />
-              ) : (
-                <ContextCard
-                  key={c.id}
-                  card={{ ...c, recipientName: participants[c.recipient].name }}
-                />
-              ),
-            )
-          )}
-        </div>
-        <footer className="composer">
-          <span className="placeholder">{t.composer}</span>
-          <button className="primary">{t.send}</button>
+        <button
+          className="primary new"
+          disabled={!online}
+          onClick={() => setMode("new")}
+        >
+          ＋ {t("新建委托", "New commitment")}
+        </button>
+        <label className="row">
+          {t("可用时间", "Time available")}
+          <select value={minutes} onChange={(e) => setMinutes(+e.target.value)}>
+            {[15, 30, 60, 120].map((m) => (
+              <option key={m} value={m}>
+                {m} min
+              </option>
+            ))}
+          </select>
+        </label>
+        <nav>
+          {groups.map(([cn, en], index) => {
+            const items = rows.filter((r) => group(r.step) === index);
+            if (!items.length && index === 3) return null;
+            return (
+              <section key={index}>
+                <h3>
+                  {t(cn, en)} <span>{items.length}</span>
+                </h3>
+                {items.map((r) => (
+                  <button
+                    key={r.task_id}
+                    aria-current={row?.task_id === r.task_id && mode !== "new"}
+                    onClick={() => {
+                      select(r.task_id);
+                      setMode("read");
+                    }}
+                  >
+                    {board!.tasks[r.task_id].goal.title}
+                    <small>
+                      {label(r.step, t)} · {r.minutes} min
+                    </small>
+                  </button>
+                ))}
+              </section>
+            );
+          })}
+        </nav>
+        <footer>
+          {online
+            ? t("本地核心在线", "Local core online")
+            : t("核心离线", "Core offline")}
         </footer>
-      </main>
-      )}
-
-      <aside className="inspector">
-        <section>
-          <div className="panel-head">
-            <span>{t.remembers}</span>
-            <a onClick={() => setView("memory")}>{t.all}</a>
-          </div>
-          <ul className="memories">
-            {memories.length === 0 && <li className="empty">{t.emptyMemories}</li>}
-            {memories.map((m) => (
-              <MemoryCard
-                key={m.id}
-                memory={m}
-                onSave={m.live ? (c) => void coreState.updateMemory(m.id, c) : undefined}
-                onDelete={m.live ? () => void coreState.deleteMemory(m.id) : undefined}
-              />
-            ))}
-          </ul>
-        </section>
-        <section>
-          <div className="panel-head">
-            <span>{t.recent}</span>
-            <a onClick={() => setView("audit")}>{t.auditLink}</a>
-          </div>
-          <ul className="audit">
-            {audit.length === 0 && <li className="empty">{t.emptyAudit}</li>}
-            {audit.map((a) => (
-              <li key={a.id}>
-                <div className="audit-top">
-                  <strong>{a.recipient}</strong>
-                  <span className="time">{a.time}</span>
-                </div>
-                <div className="audit-task">{a.task}</div>
-                <div className="audit-counts">
-                  <span className="ok">
-                    {t.shared} {a.shared}
-                  </span>
-                  <span className="wait">
-                    {t.pending} {a.pending}
-                  </span>
-                  <span className="no">
-                    {t.blocked} {a.withheld}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
       </aside>
+      <main>
+        {error && (
+          <p role="alert">
+            {error}
+            <button
+              onClick={() => {
+                setError("");
+                void refresh();
+              }}
+            >
+              {t("刷新", "Refresh")}
+            </button>
+          </p>
+        )}
+        <fieldset disabled={busy || !online}>
+          {mode !== "read" ? (
+            <Editor
+              key={mode + selected}
+              t={t}
+              task={mode === "edit" ? current : undefined}
+              save={save}
+              close={() => setMode("read")}
+            />
+          ) : current ? (
+            <Detail
+              key={row.task_id}
+              t={t}
+              task={current}
+              r={row}
+              submit={submit}
+              edit={() => {
+                select(row.task_id);
+                setMode("edit");
+              }}
+            />
+          ) : (
+            <div className="empty">
+              <img src="/logo.svg" width="62" alt="" />
+              <h1>{t("交给 MeLi 跟进", "What should MeLi follow up on?")}</h1>
+              <p>
+                {t(
+                  "写下目标和验收条件。回来时，查看发生了什么变化。",
+                  "Set a goal and define what counts as done. Return to see what changed.",
+                )}
+              </p>
+            </div>
+          )}
+        </fieldset>
+      </main>
     </div>
   );
 }

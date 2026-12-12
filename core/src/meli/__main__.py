@@ -1,24 +1,20 @@
+import argparse
+from pathlib import Path
+
 import uvicorn
 
 from meli.app import create_app
-from meli.config import Settings
+from meli.personal.repository import home
 
-
-def _runtime():
-    """MeLi's agent runtime, if nanobot is installed and configured."""
-    try:
-        from meli.runtime import NanobotRuntime
-
-        return NanobotRuntime()
-    except Exception as exc:  # not installed or not configured yet
-        print(f"MeLi assistant disabled: {exc}")
-        return None
+HOST = "127.0.0.1"
+PORT = 8766
 
 
 def main() -> None:
-    settings = Settings()
-    app = create_app(settings, runtime=_runtime())
-    uvicorn.run(app, host=settings.host, port=settings.port)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=home())
+    args = parser.parse_args()
+    uvicorn.run(create_app(args.root), host=HOST, port=PORT)
 
 
 if __name__ == "__main__":
