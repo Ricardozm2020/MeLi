@@ -64,8 +64,12 @@ with TemporaryDirectory() as directory:
         raise RuntimeError("Port 8766 in use")
     invoke()
     first = wait_for(lambda b: b is not None)
-    assert not first["tasks"] and not first["background"]
+    command_link = root / "personal" / "command.sock"
     try:
+        assert not first["tasks"] and not first["background"]
+        assert command_link.is_symlink()
+        endpoint = command_link.readlink()
+        assert endpoint.is_socket()
         key = api(
             "/tasks",
             "POST",
@@ -85,5 +89,6 @@ with TemporaryDirectory() as directory:
     finally:
         api("/background?enabled=false", "PUT")
         invoke("exit")
-    wait_for(lambda b: b is None)
+    # Uvicorn closes the HTTP port before the lifespan handler releases the CLI socket.
+    wait_for(lambda b: b is None and not command_link.is_symlink() and not endpoint.exists())
     print("Background detach, ingest, reconnect and shutdown passed")
