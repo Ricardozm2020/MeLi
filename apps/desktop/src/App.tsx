@@ -241,6 +241,7 @@ function Detail({
 }) {
   const path = { key: r.task_id };
   const comparison = r.comparison;
+  const [github, setGithub] = useState(task.remote?.target ?? "");
   const [directory, setDirectory] = useState(task.directory);
   const [lesson, setLesson] = useState(r.correction?.text ?? "");
   const [reviewFirst, setReviewFirst] = useState(
@@ -337,9 +338,47 @@ function Detail({
               submit={submit}
             />
           ))}
+      {task.remote && (
+        <section>
+          <h3>{task.remote.target}</h3>
+          {task.remote.error && (
+            <p className="warn">
+              {t(
+                "未能更新，只显示上次核实的状态",
+                "Update failed. Last known status only",
+              )}{" "}
+              · {task.remote.error}
+            </p>
+          )}
+          {task.remote.checked ? (
+            <p>
+              {time(task.remote.checked)} · {task.remote.state} ·{" "}
+              {task.remote.version} · {task.remote.review}
+            </p>
+          ) : (
+            <p>{t("尚未查询", "Not checked yet")}</p>
+          )}
+        </section>
+      )}
       {active && (
         <section>
           <h3>{t("持续跟进", "Follow-up")}</h3>
+          <label>
+            {t("公开 GitHub PR（可选）", "Public GitHub PR (optional)")}
+            <input
+              value={github}
+              placeholder="owner/repo#123"
+              onChange={(e) => setGithub(e.target.value.trim())}
+            />
+          </label>
+          {github && (
+            <small>
+              {t(
+                "匿名只读查询 api.github.com，后台每 15 分钟最多检查一次。加密保存状态和审计。PR 关闭或最新评审撤回时停止委托。",
+                "Anonymous reads from api.github.com at most every 15 min in background. Status and audit encrypted locally. Stop on closure or latest review dismissal.",
+              )}
+            </small>
+          )}
           <label>
             {t(
               "本地事件目录（清空可取消）",
@@ -357,7 +396,7 @@ function Detail({
                   unpack(
                     core.PUT("/tasks/{key}/source", {
                       params: { path },
-                      body: { directory },
+                      body: { directory, github },
                     }),
                   ),
                 )

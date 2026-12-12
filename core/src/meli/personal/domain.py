@@ -83,6 +83,16 @@ class Experience(BaseModel):
     review_first: bool = False
 
 
+class FollowUp(BaseModel):
+    target: str
+    checked: int | None = None
+    updated: int | None = None
+    version: str = ""
+    state: str = ""
+    review: str = ""
+    error: str = ""
+
+
 class Commitment(BaseModel):
     id: str = Field(default_factory=identifier)
     goal: Goal
@@ -95,6 +105,7 @@ class Commitment(BaseModel):
     state: Literal["active", "paused", "withdrawn", "fulfilled"] = "active"
     waiting: bool = False
     conflict: str = ""
+    remote: FollowUp | None = None
     directory: str = ""
     directory_cursor: dict[str, str] = {}
     directory_error: str = ""
@@ -283,6 +294,8 @@ class Comparison(BaseModel):
 
 class Desk(BaseModel):
     background: bool = False
+    next_check: int = 0
+    last_target: str = ""
     tasks: dict[str, Commitment] = {}
     lessons: list[Experience] = []
 

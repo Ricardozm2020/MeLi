@@ -47,6 +47,11 @@ def main() -> None:
     source = subs.add_parser("watch")
     source.add_argument("task")
     source.add_argument("--directory", default="")
+    source.add_argument(
+        "--github",
+        default="",
+        help="Public owner/repo#number. Stop on closure or review dismissal.",
+    )
     subs.add_parser("refresh").add_argument("task")
     subs.add_parser("background").add_argument("mode", choices=["on", "off"])
     correct = subs.add_parser("correct")
@@ -64,7 +69,9 @@ def main() -> None:
     service = Service(Repository(args.root))
     match args.command:
         case "watch":
-            Monitor(service).configure(args.task, Source(directory=args.directory))
+            Monitor(service).configure(
+                args.task, Source(directory=args.directory, github=args.github)
+            )
         case "refresh":
             Monitor(service).tick(manual=args.task)
         case "background":
