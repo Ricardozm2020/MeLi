@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from meli.personal.decisions import Recommendation, agenda, draft, project
-from meli.personal.domain import Audience, Commitment, Decision, Goal, Observation, Run
+from meli.personal.domain import Audience, Commitment, Decision, Experience, Goal, Observation, Run
 from meli.personal.repository import Entry, Repository
 from meli.personal.service import NewTask, Service
 
@@ -20,6 +20,12 @@ ORIGINS = ["http://localhost:1420", "tauri://localhost", "http://tauri.localhost
 class Board(BaseModel):
     tasks: dict[str, Commitment]
     recommendations: list[Recommendation]
+
+
+class Correction(BaseModel):
+    text: str
+    confirm: bool = False
+    review_first: bool = False
 
 
 class Choice(BaseModel):
@@ -93,6 +99,15 @@ def create_app(root: Path) -> FastAPI:
         return Preview(
             fields=project(task, audience), draft=draft(task) if audience == "public" else None
         )
+
+    @app.put("/tasks/{key}/correction")
+    def correct(key: str, body: Correction) -> Experience:
+        return app.state.service.correct(key, body.text, body.confirm, body.review_first)
+
+    @app.post("/tasks/{key}/resolve")
+    def resolve(key: str, pair: str) -> Commitment:
+        app.state.service.resolve(key, pair)
+        return detail(key)
 
     @app.put("/tasks/{key}/snapshot")
     def snapshot(key: str, files: dict[str, str]) -> str:

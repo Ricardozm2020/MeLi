@@ -11,6 +11,7 @@ import {
 type Submit = (operation: Promise<unknown>, done?: () => void) => void;
 const time = (at: number) => new Date(at * 1000).toLocaleString();
 const steps: Record<string, [string, string]> = {
+  review: ["建议独立复核", "Independent review suggested"],
   pending: ["等待授权", "Approval needed"],
   draft: ["已有依据", "Verified"],
   verify: ["需要核实", "Check evidence"],
@@ -193,7 +194,10 @@ function Approval({
         <label className="choice" key={field}>
           <input
             type="checkbox"
-            disabled={run.proposal.purpose === "verify"}
+            disabled={
+              !!run.proposal.content.snapshot &&
+              ["command", "revision", "snapshot"].includes(field)
+            }
             checked={!omit.includes(field)}
             onChange={(e) =>
               setOmit(
@@ -236,6 +240,20 @@ function Detail({
   edit: () => void;
 }) {
   const path = { key: r.task_id };
+  const comparison = r.comparison;
+  const [lesson, setLesson] = useState(r.correction?.text ?? "");
+  const [reviewFirst, setReviewFirst] = useState(
+    r.correction?.review_first ?? false,
+  );
+  const saveLesson = (confirm: boolean) =>
+    submit(
+      unpack(
+        core.PUT("/tasks/{key}/correction", {
+          params: { path },
+          body: { text: lesson, confirm, review_first: reviewFirst },
+        }),
+      ),
+    );
   const active = task.state === "active";
   const state = (state: Task["state"]) =>
     submit(
@@ -362,7 +380,22 @@ function Detail({
               </button>
             </div>
           )}
-          <h3>{t("交接 · 本地模拟", "Handoff · local simulation")}</h3>
+          <h3>
+            {Object.keys(task.snapshot).length
+              ? t(
+                  "离线 Python 助手 · 只读分析",
+                  "Offline Python roles · read-only analysis",
+                )
+              : t("交接 · 本地模拟", "Handoff · local simulation")}
+          </h3>
+          {comparison.recommend_review && (
+            <p>
+              {t(
+                "同一版本连续两次测试失败，建议独立复核。",
+                "Tests failed twice on this version. Consider an independent review.",
+              )}
+            </p>
+          )}
           <div className="row">
             {(["review", "implement"] as const).map((p) => (
               <button key={p} onClick={() => propose(p)}>
@@ -388,6 +421,95 @@ function Detail({
               {preview.draft ||
                 t("缺少当前版本的核实结果。", "Current evidence is missing.")}
             </p>
+          )}
+        </section>
+      )}
+      {active && (
+        <section>
+          <h3>
+            {t("个人纠正", "Personal correction")} · {task.goal.title}
+          </h3>
+          {r.advice.map((note, i) => (
+            <p className="note" key={i}>
+              {t("同目标经验", "Confirmed for this goal")} · {note}
+            </p>
+          ))}
+          <label>
+            {t(
+              "仅自己可见，确认后用于同名目标",
+              "Private. Confirm to reuse for goals with this title.",
+            )}
+            <input value={lesson} onChange={(e) => setLesson(e.target.value)} />
+          </label>
+          <label className="choice">
+            <input
+              type="checkbox"
+              checked={reviewFirst}
+              onChange={(e) => setReviewFirst(e.target.checked)}
+            />
+            {t("建议先独立复核", "Suggest an independent review first")}
+          </label>
+          <div className="row">
+            <button disabled={!lesson.trim()} onClick={() => saveLesson(false)}>
+              {t("仅用于本次", "This task only")}
+            </button>
+            {r.correction && (
+              <button
+                disabled={!lesson.trim()}
+                onClick={() => saveLesson(true)}
+              >
+                {t("确认长期使用", "Confirm for future use")}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+      {comparison.extra.length +
+        comparison.repeated.length +
+        comparison.only_first.length >
+        0 && (
+        <section>
+          <h3>
+            {t("对照发现", "Compare findings")} · {comparison.elapsed_ms} ms · $
+            {comparison.cost_usd}
+          </h3>
+          <p>
+            {t("独立测试", "Independent tests")} · {comparison.tests}
+          </p>
+          <p>
+            {t("复核新增", "New findings")} ·{" "}
+            {comparison.extra.join(", ") || "—"}
+          </p>
+          <p>
+            {t("两者重复", "Repeated")} ·{" "}
+            {comparison.repeated.join(", ") || "—"}
+          </p>
+          <p>
+            {t("仅实施者发现", "Implementation only")} ·{" "}
+            {comparison.only_first.join(", ") || "—"}
+          </p>
+          {active && comparison.question && (
+            <>
+              <p>
+                {t(
+                  "测试只能核实覆盖的行为。请判断其余分歧。",
+                  "Tests cover specific behavior. Review remaining differences.",
+                )}
+              </p>
+              <button
+                onClick={() =>
+                  submit(
+                    unpack(
+                      core.POST("/tasks/{key}/resolve", {
+                        params: { path, query: { pair: comparison.question } },
+                      }),
+                    ),
+                  )
+                }
+              >
+                {t("已核对分歧", "Acknowledge differences")}
+              </button>
+            </>
           )}
         </section>
       )}
@@ -443,7 +565,7 @@ function Detail({
                   {run.artifact.version}
                 </p>
                 <pre style={{ whiteSpace: "pre-wrap" }}>
-                  {run.artifact.output}
+                  {[...run.artifact.findings, run.artifact.output].join("\n")}
                 </pre>
               </details>
             )}
@@ -599,7 +721,7 @@ export function App() {
             />
           ) : current ? (
             <Detail
-              key={row.task_id}
+              key={row.task_id + current.goal.title}
               t={t}
               task={current}
               r={row}
