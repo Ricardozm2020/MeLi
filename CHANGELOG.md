@@ -9,6 +9,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Replaced the room prototype with an independent personal task API and bilingual desktop panel.
 - Introduced an encrypted personal workspace, durable decisions and offline scenario replay.
 
+- Added macOS isolation for versioned unittest receipts, offline Python patch suggestions and independent syntax review.
+- Added opt-in background checks for deadlines, event files and anonymous public GitHub PR status.
+- Added fresh-wheel acceptance checks for review, withdrawal, local process ownership and legacy directory isolation.
+
 ## Previous prototype (664e8a5)
 
 - Context gateway: four sensitivity levels, minimal context packages, approval flow (/v1/delegations/prepare, /v1/approvals), relevance selection, automatic redaction of keys, tokens and contact details
