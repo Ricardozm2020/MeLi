@@ -77,6 +77,20 @@ class Service:
             task = desk.tasks[task_id]
             if task.state in ("withdrawn", "fulfilled"):
                 raise ValueError("commitment has ended")
+            if task.goal.title != goal.title:
+                for run in task.runs:
+                    if run.status in ("pending", "ready"):
+                        run.status = "expired"
+                        run.receipt = "goal changed"
+                        log.append(
+                            Entry(
+                                at=self.clock(),
+                                event="expired",
+                                task=task.id,
+                                run=run.id,
+                                detail=run.receipt,
+                            )
+                        )
             task.goal = goal
             log.append(Entry(at=self.clock(), event="goal", task=task.id, detail=goal.title))
 
