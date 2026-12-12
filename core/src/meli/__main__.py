@@ -13,8 +13,15 @@ PORT = 8766
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=home())
+    parser.add_argument("--desktop", action="store_true")
     args = parser.parse_args()
-    uvicorn.run(create_app(args.root), host=HOST, port=PORT)
+
+    def stop():
+        server.should_exit = True
+
+    app = create_app(args.root, stop if args.desktop else None)
+    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORT))
+    server.run()
 
 
 if __name__ == "__main__":

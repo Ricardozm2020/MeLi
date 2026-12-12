@@ -95,6 +95,10 @@ class Commitment(BaseModel):
     state: Literal["active", "paused", "withdrawn", "fulfilled"] = "active"
     waiting: bool = False
     conflict: str = ""
+    directory: str = ""
+    directory_cursor: dict[str, str] = {}
+    directory_error: str = ""
+    notified_due: int | None = None
     resolved_reviews: list[str] = []
     snapshot: dict[str, str] = {}
     observations: list[Observation] = []
@@ -278,6 +282,7 @@ class Comparison(BaseModel):
 
 
 class Desk(BaseModel):
+    background: bool = False
     tasks: dict[str, Commitment] = {}
     lessons: list[Experience] = []
 
