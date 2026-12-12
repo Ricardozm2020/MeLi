@@ -209,6 +209,16 @@
             "title": "Reminders",
             "type": "array"
           },
+          "remote": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FollowUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "resolved_reviews": {
             "default": [],
             "items": {
@@ -444,6 +454,61 @@
           "text"
         ],
         "title": "Experience",
+        "type": "object"
+      },
+      "FollowUp": {
+        "properties": {
+          "checked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked"
+          },
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "review": {
+            "default": "",
+            "title": "Review",
+            "type": "string"
+          },
+          "state": {
+            "default": "",
+            "title": "State",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "updated": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated"
+          },
+          "version": {
+            "default": "",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "title": "FollowUp",
         "type": "object"
       },
       "Goal": {
@@ -816,6 +881,11 @@
           "directory": {
             "default": "",
             "title": "Directory",
+            "type": "string"
+          },
+          "github": {
+            "default": "",
+            "title": "Github",
             "type": "string"
           }
         },
