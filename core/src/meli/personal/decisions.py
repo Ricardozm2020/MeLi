@@ -6,7 +6,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from meli.context import ContextBroker
-from meli.personal.domain import Commitment, Desk, Observation
+from meli.personal.domain import Commitment, Comparison, Desk, Experience, Observation
 
 
 def git_snapshot(directory: Path, at: int) -> Observation:
@@ -31,6 +31,9 @@ class Recommendation(BaseModel):
     stale: bool
     selected: bool
     last_checked: int | None
+    comparison: Comparison
+    advice: list[str]
+    correction: Experience | None
 
 
 def agenda(desk: Desk, now: int, minutes: int) -> list[Recommendation]:
@@ -40,10 +43,28 @@ def agenda(desk: Desk, now: int, minutes: int) -> list[Recommendation]:
     result = []
     for index, task in enumerate([*ranked, *rest]):
         goal = task.goal
+        step = task.next_step()
+        prefer_review = any(
+            x.review_first and x.scope == goal.title and (x.source == task.id or x.confirmed)
+            for x in desk.lessons
+        )
+        reviewed = any(
+            r.proposal.purpose == "review"
+            and r.proposal.revision == task.revision
+            and r.status in ("returned", "denied")
+            for r in task.runs
+        )
+        if step == "verify" and prefer_review and not reviewed:
+            step = "review"
         result.append(
             Recommendation(
                 task_id=task.id,
-                step=task.next_step(),
+                step=step,
+                comparison=task.comparison(),
+                advice=desk.advice(goal.title),
+                correction=next(
+                    (x for x in desk.lessons if x.source == task.id and x.scope == goal.title), None
+                ),
                 priority=goal.priority,
                 minutes=goal.minutes,
                 due=goal.due,

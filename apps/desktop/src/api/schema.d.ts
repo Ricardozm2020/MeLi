@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{key}/correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct */
+        put: operations["correct_tasks__key__correction_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{key}/events": {
         parameters: {
             query?: never;
@@ -118,6 +135,23 @@ export interface paths {
         get: operations["materials_tasks__key__materials_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{key}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve */
+        post: operations["resolve_tasks__key__resolve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -200,6 +234,11 @@ export interface components {
         Artifact: {
             /** Command */
             command: string;
+            /**
+             * Cost Usd
+             * @default 0
+             */
+            cost_usd: number;
             /** Elapsed Ms */
             elapsed_ms: number;
             /** Environment */
@@ -207,10 +246,15 @@ export interface components {
             /** Exit Code */
             exit_code: number;
             /**
+             * Findings
+             * @default []
+             */
+            findings: string[];
+            /**
              * Outcome
              * @enum {string}
              */
-            outcome: "passed" | "failed" | "interrupted" | "unavailable";
+            outcome: "analyzed" | "passed" | "failed" | "interrupted" | "unavailable";
             /** Output */
             output: string;
             /** Version */
@@ -278,6 +322,11 @@ export interface components {
              */
             reminders: string[];
             /**
+             * Resolved Reviews
+             * @default []
+             */
+            resolved_reviews: string[];
+            /**
              * Revision
              * @default
              */
@@ -305,6 +354,52 @@ export interface components {
              * @default false
              */
             waiting: boolean;
+        };
+        /** Comparison */
+        Comparison: {
+            /** Cost Usd */
+            cost_usd: number;
+            /** Elapsed Ms */
+            elapsed_ms: number;
+            /**
+             * Extra
+             * @default []
+             */
+            extra: string[];
+            /**
+             * Only First
+             * @default []
+             */
+            only_first: string[];
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /** Recommend Review */
+            recommend_review: boolean;
+            /**
+             * Repeated
+             * @default []
+             */
+            repeated: string[];
+            /** Tests */
+            tests: string;
+        };
+        /** Correction */
+        Correction: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+            /**
+             * Review First
+             * @default false
+             */
+            review_first: boolean;
+            /** Text */
+            text: string;
         };
         /** Entry */
         Entry: {
@@ -340,6 +435,27 @@ export interface components {
              * @default false
              */
             verified: boolean;
+        };
+        /** Experience */
+        Experience: {
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
+            /** Id */
+            id?: string;
+            /**
+             * Review First
+             * @default false
+             */
+            review_first: boolean;
+            /** Scope */
+            scope: string;
+            /** Source */
+            source: string;
+            /** Text */
+            text: string;
         };
         /** Goal */
         Goal: {
@@ -429,6 +545,10 @@ export interface components {
         };
         /** Recommendation */
         Recommendation: {
+            /** Advice */
+            advice: string[];
+            comparison: components["schemas"]["Comparison"];
+            correction: components["schemas"]["Experience"] | null;
             /** Due */
             due: number | null;
             /** Fits */
@@ -606,6 +726,41 @@ export interface operations {
             };
         };
     };
+    correct_tasks__key__correction_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Correction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Experience"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     observe_tasks__key__events_post: {
         parameters: {
             query?: never;
@@ -727,6 +882,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_tasks__key__resolve_post: {
+        parameters: {
+            query: {
+                pair: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Commitment"];
                 };
             };
             /** @description Validation Error */

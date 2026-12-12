@@ -7,7 +7,17 @@ from typing import Literal, Protocol
 from pydantic import BaseModel
 
 from meli.context import ContextBroker
-from meli.personal.domain import Artifact, Commitment, Decision, Goal, Observation, Proposal, Run
+from meli.personal.assistants import ACTIONS, ROLES, Assistant
+from meli.personal.domain import (
+    Artifact,
+    Commitment,
+    Decision,
+    Experience,
+    Goal,
+    Observation,
+    Proposal,
+    Run,
+)
 from meli.personal.repository import Entry, Repository
 from meli.personal.sandbox import COMMAND, Unavailable, Verifier, fingerprint
 
@@ -107,22 +117,76 @@ class Service:
             log.append(Entry(at=self.clock(), event="snapshot", task=task_id, detail=version))
         return version
 
+    def correct(
+        self, task_id: str, text: str, confirm: bool = False, review_first: bool = False
+    ) -> Experience:
+        if not text.strip():
+            raise ValueError("Enter a correction")
+        with self.store.transaction() as (desk, log):
+            task = desk.tasks[task_id]
+            lesson = next(
+                (x for x in desk.lessons if x.source == task_id and x.scope == task.goal.title),
+                None,
+            )
+            if lesson is None:
+                if confirm:
+                    raise ValueError("Save a candidate before confirming it")
+                lesson = Experience(source=task_id, scope=task.goal.title, text=text)
+                desk.lessons.append(lesson)
+            lesson.text = text
+            lesson.confirmed = confirm
+            lesson.review_first = review_first
+            log.append(
+                Entry(
+                    at=self.clock(),
+                    event="confirmed" if confirm else "correction",
+                    task=task_id,
+                    detail=lesson.id,
+                )
+            )
+        return lesson
+
+    def resolve(self, task_id: str, pair: str) -> None:
+        with self.store.transaction() as (desk, log):
+            task = desk.tasks[task_id]
+            if not pair or task.comparison().question != pair or task.state != "active":
+                raise ValueError("Comparison no longer pending")
+            task.resolved_reviews.append(pair)
+            log.append(Entry(at=self.clock(), task=task_id, event="reviewed", detail=pair))
+
     def propose(self, task_id: str, purpose: Literal["review", "implement", "verify"]) -> Run:
         with self.store.transaction() as (desk, log):
             task = desk.tasks[task_id]
             verify = purpose == "verify"
-            if verify:
-                if not task.snapshot:
-                    raise ValueError("Select a Python snapshot before verification")
+            if verify and not task.snapshot:
+                raise ValueError("Select a Python snapshot before verification")
+            recipient = self.executor.name
+            if task.snapshot:
                 ContextBroker.check_snapshot(task.snapshot)
-            run = task.propose(Verifier.name if verify else self.executor.name, purpose)
-            content = run.proposal.content
-            if verify:
-                content = {
-                    "snapshot": ", ".join(sorted(task.snapshot)),
-                    "command": COMMAND,
-                    "revision": fingerprint(task.snapshot),
-                }
+                recipient = Verifier.name if verify else ROLES[purpose]
+            for previous in task.runs:
+                if (
+                    previous.status in ("pending", "ready")
+                    and (previous.proposal.purpose == "verify") == verify
+                ):
+                    previous.status = "expired"
+                    log.append(
+                        Entry(
+                            at=self.clock(),
+                            task=task_id,
+                            event="expired",
+                            run=previous.id,
+                            detail="replaced",
+                        )
+                    )
+            run = task.propose(recipient, purpose)
+            content = {} if verify else run.proposal.content
+            if task.snapshot:
+                content.update(
+                    snapshot=", ".join(sorted(task.snapshot)),
+                    command=COMMAND if verify else ACTIONS[purpose],
+                    revision=fingerprint(task.snapshot),
+                )
             run.proposal = run.proposal.model_copy(
                 update={"content": ContextBroker.delivery(content)}
             )
@@ -180,12 +244,14 @@ class Service:
             executor: Executor = self.executor
             if run.proposal.recipient == Verifier.name:
                 executor = Verifier(task.snapshot)
+            elif run.proposal.recipient in ROLES.values():
+                executor = Assistant(run.proposal.purpose, task.snapshot)
             proposal = task.begin(run, executor.name)
             if proposal:
                 try:
                     if ContextBroker.delivery(proposal.content) != proposal.content:
                         raise ValueError("disclosure policy changed")
-                    if isinstance(executor, Verifier):
+                    if isinstance(executor, (Verifier, Assistant)):
                         ContextBroker.check_snapshot(task.snapshot)
                         if fingerprint(task.snapshot) != proposal.revision:
                             raise ValueError("snapshot changed")
