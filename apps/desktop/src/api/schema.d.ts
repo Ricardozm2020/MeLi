@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Background */
+        put: operations["background_background_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desktop/exit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Detach */
+        post: operations["detach_desktop_exit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -141,6 +175,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{key}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh */
+        post: operations["refresh_tasks__key__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{key}/resolve": {
         parameters: {
             query?: never;
@@ -209,6 +260,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{key}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Source */
+        put: operations["source_tasks__key__source_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{key}/state": {
         parameters: {
             query?: never;
@@ -262,6 +330,10 @@ export interface components {
         };
         /** Board */
         Board: {
+            /** Background */
+            background: boolean;
+            /** Instance */
+            instance: number;
             /** Recommendations */
             recommendations: components["schemas"]["Recommendation"][];
             /** Tasks */
@@ -292,6 +364,23 @@ export interface components {
              */
             conflict: string;
             /**
+             * Directory
+             * @default
+             */
+            directory: string;
+            /**
+             * Directory Cursor
+             * @default {}
+             */
+            directory_cursor: {
+                [key: string]: string;
+            };
+            /**
+             * Directory Error
+             * @default
+             */
+            directory_error: string;
+            /**
              * Evidence
              * @default []
              */
@@ -299,6 +388,8 @@ export interface components {
             goal: components["schemas"]["Goal"];
             /** Id */
             id?: string;
+            /** Notified Due */
+            notified_due?: number | null;
             /** Objective */
             objective: string;
             /**
@@ -589,6 +680,14 @@ export interface components {
              */
             status: "pending" | "ready" | "denied" | "expired" | "started" | "unknown" | "returned" | "cancelled";
         };
+        /** Source */
+        Source: {
+            /**
+             * Directory
+             * @default
+             */
+            directory: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -611,6 +710,57 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    background_background_put: {
+        parameters: {
+            query: {
+                enabled: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": boolean;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detach_desktop_exit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": boolean;
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -895,6 +1045,37 @@ export interface operations {
             };
         };
     };
+    refresh_tasks__key__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Commitment"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     resolve_tasks__key__resolve_post: {
         parameters: {
             query: {
@@ -1021,6 +1202,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_tasks__key__source_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Source"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Commitment"];
                 };
             };
             /** @description Validation Error */

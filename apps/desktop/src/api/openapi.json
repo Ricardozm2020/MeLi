@@ -66,6 +66,14 @@
       },
       "Board": {
         "properties": {
+          "background": {
+            "title": "Background",
+            "type": "boolean"
+          },
+          "instance": {
+            "title": "Instance",
+            "type": "integer"
+          },
           "recommendations": {
             "items": {
               "$ref": "#/components/schemas/Recommendation"
@@ -82,6 +90,8 @@
           }
         },
         "required": [
+          "background",
+          "instance",
           "tasks",
           "recommendations"
         ],
@@ -125,6 +135,24 @@
             "title": "Conflict",
             "type": "string"
           },
+          "directory": {
+            "default": "",
+            "title": "Directory",
+            "type": "string"
+          },
+          "directory_cursor": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Directory Cursor",
+            "type": "object"
+          },
+          "directory_error": {
+            "default": "",
+            "title": "Directory Error",
+            "type": "string"
+          },
           "evidence": {
             "default": [],
             "items": {
@@ -139,6 +167,17 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "notified_due": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notified Due"
           },
           "objective": {
             "title": "Objective",
@@ -772,6 +811,17 @@
         "title": "Run",
         "type": "object"
       },
+      "Source": {
+        "properties": {
+          "directory": {
+            "default": "",
+            "title": "Directory",
+            "type": "string"
+          }
+        },
+        "title": "Source",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -820,6 +870,65 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/background": {
+      "put": {
+        "operationId": "background_background_put",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "enabled",
+            "required": true,
+            "schema": {
+              "title": "Enabled",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Background Background Put",
+                  "type": "boolean"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Background"
+      }
+    },
+    "/desktop/exit": {
+      "post": {
+        "operationId": "detach_desktop_exit_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Detach Desktop Exit Post",
+                  "type": "boolean"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Detach"
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",
@@ -1200,6 +1309,45 @@
         "summary": "Materials"
       }
     },
+    "/tasks/{key}/refresh": {
+      "post": {
+        "operationId": "refresh_tasks__key__refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Commitment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh"
+      }
+    },
     "/tasks/{key}/resolve": {
       "post": {
         "operationId": "resolve_tasks__key__resolve_post",
@@ -1411,6 +1559,55 @@
           }
         },
         "summary": "Snapshot"
+      }
+    },
+    "/tasks/{key}/source": {
+      "put": {
+        "operationId": "source_tasks__key__source_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Source"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Commitment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Source"
       }
     },
     "/tasks/{key}/state": {

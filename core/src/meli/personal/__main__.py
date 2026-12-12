@@ -6,6 +6,7 @@ from pathlib import Path
 
 from meli.personal.decisions import agenda, draft, git_snapshot, project
 from meli.personal.domain import Goal, Observation
+from meli.personal.monitor import Monitor, Source
 from meli.personal.repository import Repository, home
 from meli.personal.service import NewTask, Service
 
@@ -43,6 +44,11 @@ def main() -> None:
             arg.add_argument("directory", type=Path)
         if cmd == "materials":
             arg.add_argument("audience", choices=["owner", "implement", "review", "public"])
+    source = subs.add_parser("watch")
+    source.add_argument("task")
+    source.add_argument("--directory", default="")
+    subs.add_parser("refresh").add_argument("task")
+    subs.add_parser("background").add_argument("mode", choices=["on", "off"])
     correct = subs.add_parser("correct")
     correct.add_argument("task")
     correct.add_argument("text")
@@ -57,6 +63,13 @@ def main() -> None:
     args = parser.parse_args()
     service = Service(Repository(args.root))
     match args.command:
+        case "watch":
+            Monitor(service).configure(args.task, Source(directory=args.directory))
+        case "refresh":
+            Monitor(service).tick(manual=args.task)
+        case "background":
+            print(json.dumps(Monitor(service).enable(args.mode == "on")))
+            return
         case "correct":
             print(
                 service.correct(

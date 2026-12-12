@@ -1,7 +1,8 @@
 //! Start the independent personal core. The Python service owns its data directory.
 use std::net::{SocketAddr, TcpStream};
 use std::path::PathBuf;
-use std::process::{Child, Command};
+use std::io::{Read, Write};
+use std::process::Command;
 use std::time::Duration;
 
 pub const CORE_ADDR: &str = "127.0.0.1:8766";
@@ -40,13 +41,29 @@ fn core_command() -> Command {
     }
 }
 
-/// Start the core unless one is already listening. Returns the child we own.
-pub fn ensure_core() -> Result<Option<Child>, String> {
+/// Reuse an existing core across window lifetimes.
+pub fn ensure_core() -> Result<(), String> {
     if core_is_running() {
-        return Ok(None);
+        return Ok(());
     }
-    let child = core_command()
+    let mut child = core_command()
+        .arg("--desktop")
         .spawn()
         .map_err(|e| format!("could not start the MeLi core: {e}"))?;
-    Ok(Some(child))
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
+pub fn detach() -> std::io::Result<()> {
+    let mut client = TcpStream::connect(CORE_ADDR)?;
+    client.set_read_timeout(Some(Duration::from_secs(2)))?;
+    client.write_all(b"POST /desktop/exit HTTP/1.1\r\nHost: 127.0.0.1:8766\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")?;
+    let mut reply = String::new();
+    client.read_to_string(&mut reply)?;
+    if !reply.starts_with("HTTP/1.1 200 ") {
+        return Err(std::io::Error::other("desktop detach failed"));
+    }
+    Ok(())
 }
