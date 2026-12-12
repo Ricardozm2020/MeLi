@@ -1,0 +1,222 @@
+"""Personal commitments. Transitions take observations, never call tools or read a clock."""
+
+import hashlib
+import json
+from typing import Literal
+from uuid import uuid4
+
+from pydantic import BaseModel, Field
+
+
+def identifier() -> str:
+    return uuid4().hex
+
+
+Audience = Literal["owner", "implement", "review", "public"]
+Decision = Literal["approve", "partial", "deny"]
+
+
+class Goal(BaseModel):
+    title: str = Field(min_length=1)
+    priority: int = 0
+    minutes: int = Field(default=15, gt=0)
+    due: int | None = None
+
+
+class Observation(BaseModel):
+    source: str
+    key: str
+    at: int
+    kind: Literal["revision", "review", "withdraw", "deadline", "conflict", "waiting"]
+    value: str
+
+
+class Evidence(BaseModel):
+    revision: str
+    source: str
+    at: int
+    result: str
+    verified: bool = False
+
+
+class Proposal(BaseModel, frozen=True):
+    recipient: str
+    purpose: Literal["review", "implement", "verify"]
+    revision: str
+    content: dict[str, str]
+
+    def digest(self) -> str:
+        body = json.dumps(self.model_dump(), sort_keys=True, ensure_ascii=False)
+        return hashlib.sha256(body.encode()).hexdigest()
+
+
+class Run(BaseModel):
+    id: str = Field(default_factory=identifier)
+    proposal: Proposal
+    status: Literal[
+        "pending", "ready", "denied", "expired", "started", "unknown", "returned", "cancelled"
+    ] = "pending"
+    grant: str | None = None
+    decision: Decision | None = None
+    receipt: str | None = None
+
+
+class Experience(BaseModel):
+    scope: str
+    source: str
+    text: str
+    confirmed: bool = False
+
+
+class Commitment(BaseModel):
+    id: str = Field(default_factory=identifier)
+    goal: Goal
+    # Deliberately separate the owner's motive from material cleared for sharing.
+    objective: str
+    acceptance: str
+    private: str = ""
+    prior: str = ""
+    revision: str = ""
+    state: Literal["active", "paused", "withdrawn", "fulfilled"] = "active"
+    waiting: bool = False
+    conflict: str = ""
+    observations: list[Observation] = []
+    evidence: list[Evidence] = []
+    runs: list[Run] = []
+    reminders: list[str] = []
+
+    def change_state(self, state: Literal["active", "paused", "withdrawn", "fulfilled"]) -> None:
+        if self.state in ("withdrawn", "fulfilled"):
+            raise ValueError("commitment has ended")
+        self.state = state
+        if state in ("withdrawn", "fulfilled"):
+            for run in self.runs:
+                if run.status in ("pending", "ready"):
+                    run.status = "cancelled"
+
+    def observe(self, event: Observation) -> bool:
+        if any((e.source, e.key) == (event.source, event.key) for e in self.observations):
+            return False
+        self.observations.append(event)
+        if self.state in ("withdrawn", "fulfilled"):
+            return False
+        if event.kind == "withdraw":
+            self.change_state("withdrawn")
+        elif event.kind == "revision":
+            if self.revision == event.value:
+                return False
+            self.revision = event.value
+            for run in self.runs:
+                if run.status in ("ready", "pending"):
+                    run.status = "expired"
+        elif event.kind == "deadline":
+            self.goal.due = int(event.value)
+        elif event.kind == "conflict":
+            if self.conflict == event.value:
+                return False
+            self.conflict = event.value
+            self.reminders.append(event.value)
+        else:
+            self.waiting = event.kind == "waiting"
+        return True
+
+    def verified(self) -> Evidence | None:
+        return next(
+            (e for e in reversed(self.evidence) if e.verified and e.revision == self.revision),
+            None,
+        )
+
+    def materials(self, audience: Audience) -> dict[str, str]:
+        if self.state != "active" and audience != "owner":
+            return {}
+        result = {
+            "objective": self.objective,
+            "acceptance": self.acceptance,
+            "revision": self.revision,
+        }
+        if audience in ("owner", "implement") and self.prior:
+            result["prior"] = self.prior
+        if audience == "owner":
+            result.update(private=self.private, goal=self.goal.title)
+        if audience in ("owner", "public") and (proof := self.verified()):
+            result["result"] = proof.result
+        return result
+
+    def propose(self, recipient: str, purpose: Literal["review", "implement", "verify"]) -> Run:
+        if self.state != "active":
+            raise ValueError("inactive commitment")
+        material = self.materials("review" if purpose == "verify" else purpose)
+        run = Run(
+            proposal=Proposal(
+                recipient=recipient, purpose=purpose, revision=self.revision, content=material
+            )
+        )
+        self.runs.append(run)
+        return run
+
+    def decide(self, run: Run, decision: Decision, omit: tuple[str, ...] = ()) -> None:
+        if self.state != "active" or run.status != "pending":
+            raise ValueError("no pending decision")
+        if decision == "partial":
+            allowed = {k: v for k, v in run.proposal.content.items() if k not in omit}
+            if not allowed or len(allowed) == len(run.proposal.content):
+                raise ValueError("choose a proper subset")
+            run.proposal = run.proposal.model_copy(update={"content": allowed})
+        run.decision = decision
+        if decision == "deny":
+            run.status = "denied"
+            return
+        run.grant = run.proposal.digest()
+        run.status = "ready"
+
+    def begin(self, run: Run, recipient: str) -> Proposal | None:
+        if run.status != "ready" or self.state != "active":
+            return None
+        p = run.proposal
+        if p.recipient != recipient or p.revision != self.revision or p.digest() != run.grant:
+            run.status = "expired"
+            return None
+        run.status = "started"
+        return p
+
+    def receive(self, run: Run, receipt: str, at: int) -> None:
+        if run.status not in ("started", "unknown"):
+            raise ValueError("action was not dispatched")
+        run.receipt = receipt
+        run.status = "returned"
+        self.evidence.append(
+            Evidence(revision=run.proposal.revision, source=run.id, at=at, result=receipt)
+        )
+
+    def next_step(self) -> str:
+        if self.state != "active":
+            return self.state
+        if self.conflict:
+            return "resolve"
+        if self.runs and self.runs[-1].status in ("pending", "ready", "started", "unknown"):
+            return self.runs[-1].status
+        if self.waiting:
+            return "wait"
+        return "draft" if self.verified() else "verify"
+
+
+class Desk(BaseModel):
+    tasks: dict[str, Commitment] = {}
+    lessons: list[Experience] = []
+
+    def add(self, task: Commitment) -> Commitment:
+        self.tasks[task.id] = task
+        return task
+
+    def advice(self, scope: str) -> list[str]:
+        return [x.text for x in self.lessons if x.confirmed and x.scope == scope]
+
+    def rank(self, now: int, minutes: int) -> list[Commitment]:
+        def order(task: Commitment):
+            goal = task.goal
+            urgent = goal.due is not None and goal.due <= now + minutes * 60
+            return (not urgent, goal.minutes > minutes, -goal.priority, goal.minutes)
+
+        return sorted(
+            (x for x in self.tasks.values() if x.state == "active" and not x.waiting), key=order
+        )
