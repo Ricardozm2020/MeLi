@@ -87,6 +87,161 @@ def exercise(browser, root):
     assert not errors, errors
 
 
+def fresh(browser, home, withdraw):
+    """A new home, an installed wheel, a live browser, and two separate core processes."""
+    import json
+
+    from meli.personal.domain import Goal
+    from meli.personal.monitor import Monitor, Source
+    from meli.personal.repository import Repository
+    from meli.personal.sandbox import fingerprint
+    from meli.personal.service import NewTask, Service
+
+    env = {"HOME": str(home), "PATH": os.environ["PATH"]}
+
+    def cli(*args):
+        return json.loads(
+            subprocess.check_output([sys.executable, "-I", "-m", "meli.personal", *args], env=env)
+        )
+
+    home.mkdir()
+    root = home / ".meli-personal"
+    old = home / ".meli"
+    if withdraw:
+        old.mkdir()
+        (old / "meli.db").write_bytes(b"old application database")
+        (old / "data.key").write_bytes(b"example old key")
+
+    def legacy():
+        return {f.name: (f.read_bytes(), f.stat().st_mtime_ns) for f in old.glob("*")}
+
+    before = legacy()
+    assert not root.exists()
+    assert not cli("list")["tasks"]
+    assert (root / "personal.sqlite3").is_file()
+    service = Service(Repository(root))
+    code = service.create(
+        NewTask(
+            goal=Goal(title="Open source", priority=2),
+            objective="Check the rescheduled reminder",
+            acceptance="Once at the new time",
+            prior="prior-opinion",
+            private="owner-only",
+        )
+    )
+    interview = service.create(
+        NewTask(
+            goal=Goal(title="Interview", priority=1),
+            objective="Prepare two examples",
+            acceptance="Two stories",
+            private="job-search-notes",
+        )
+    )
+    assert cli("agenda")[0]["task_id"] == code.id
+    files = {
+        "alarm.py": "def due(now):\n    return now == 2\n",
+        "test_alarm.py": """import unittest
+from alarm import due
+class Alarm(unittest.TestCase):
+    def test_rescheduled(self):
+        self.assertEqual([t for t in [1,2] if due(t)],[2])
+""",
+    }
+    a = service.attach(code.id, files)
+    verify = service.propose(code.id, "verify")
+    service.decide(code.id, verify.id, "approve")
+    assert cli("show", code.id)["evidence"][-1]["verified"]
+    inbox = home / "incoming"
+    inbox.mkdir()
+    monitor = Monitor(service)
+    monitor.configure(code.id, Source(directory=str(inbox)))
+    monitor.enable(True)
+    page = browser.new_page(locale="en-US")
+    page.set_default_timeout(10000)
+
+    def click(name):
+        page.get_by_role("button", name=name, exact=True).click()
+
+    with core(root):
+        page.goto("http://localhost:1420")
+        expect(page.locator("article h1")).to_have_text("Open source")
+        page.close()
+
+    # While away, the same review arrives twice and the interview moves up.
+    def event(name, kind, value, at):
+        return json.dumps(dict(source="fixture", key=name, kind=kind, at=at, value=value))
+
+    for copy in (1, 2):
+        (inbox / f"review{copy}.json").write_text(event("r", "review", "Please recheck", 2))
+    files["alarm.py"] = "def due(now):\n    return now in (2,)\n"
+    b = fingerprint(files)
+    assert a != b
+    (inbox / "push.json").write_text(event("push", "revision", b, 3))
+    cli("observe", interview.id, event("earlier", "deadline", str(int(time.time()) + 900), 4))
+    with core(root):
+        page = browser.new_page(locale="en-US")
+        page.goto("http://localhost:1420")
+        expect(page.locator("article h1")).to_have_text("Interview")
+        page.locator("nav button").filter(has_text="Open source").click()
+        expect(page.locator("article")).to_contain_text("Evidence expired")
+        assert sum(e["kind"] == "review" for e in cli("show", code.id)["observations"]) == 1
+        page.locator('input[type="file"]').set_input_files(
+            [
+                {"name": name, "mimeType": "text/plain", "buffer": value.encode()}
+                for name, value in files.items()
+            ]
+        )
+        expect(page.get_by_role("button", name="Verify", exact=True)).to_be_visible()
+        click("Independent review")
+        approval = page.locator(".approval")
+        expect(approval).to_contain_text("python-review")
+        expect(approval).to_contain_text("Once at the new time")
+        for forbidden in ["prior-opinion", "job-search-notes", "owner-only"]:
+            expect(approval).not_to_contain_text(forbidden)
+        review = cli("show", code.id)["runs"][-1]
+        if withdraw:
+            (inbox / "withdraw.json").write_text(event("stop", "withdraw", "No longer needed", 5))
+            click("Check now")
+            expect(page.locator("article .status")).to_have_text("Withdrawn")
+            expect(approval).to_have_count(0)
+        else:
+            click("Approve and continue")
+            expect(page.locator("article")).to_contain_text("analyzed")
+            click("Verify")
+            expect(approval).to_contain_text("macos-unittest")
+            click("Approve and continue")
+            expect(page.locator("article .status")).to_have_text("Verified")
+            click("Preview public draft")
+        task = cli("show", code.id)
+        events = [e for e in cli("history") if e["task"] == code.id]
+        trace = [e["event"] for e in events if e["run"] == review["id"]]
+        expect(page.locator("article")).to_contain_text(review["id"])
+        assert task["revision"] == b and task["evidence"][0]["revision"] == a
+        assert task["runs"][1]["status"] == ("cancelled" if withdraw else "returned")
+        assert trace == (["preview"] if withdraw else ["preview", "approve", "started", "returned"])
+        public = cli("materials", code.id, "public")
+        if withdraw:
+            assert public == {"draft": None} and [e["event"] for e in events].count("started") == 1
+        else:
+            assert task["evidence"][-1]["verified"] and task["evidence"][-1]["revision"] == b
+            assert "test_rescheduled" in task["runs"][-1]["artifact"]["output"]
+            assert public["draft"] and b in public["draft"] and a not in public["draft"]
+            assert not any(
+                v in str(public) for v in ["prior-opinion", "job-search-notes", "owner-only"]
+            )
+            expect(page.locator("article")).to_contain_text(public["draft"])
+        assert cli("show", interview.id)["state"] == "active"
+        page.close()
+    assert legacy() == before
+    print(
+        "Fresh install",
+        "withdrawn" if withdraw else "verified draft",
+        code.id,
+        trace,
+        "legacy unchanged",
+    )
+
+
 if __name__ == "__main__":
     with (
         TemporaryDirectory() as directory,
@@ -98,7 +253,11 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             browser = api.chromium.launch(channel="chrome")
-            exercise(browser, directory)
+            if "--fresh" in sys.argv:
+                for withdraw in (False, True):
+                    fresh(browser, Path(directory) / str(withdraw), withdraw)
+            else:
+                exercise(browser, directory)
             browser.close()
         finally:
             server.shutdown()
