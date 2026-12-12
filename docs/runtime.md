@@ -1,6 +1,6 @@
 # How a commitment runs
 
-[Try the two outcomes](evaluation.md) · [Security boundaries](../SECURITY.md)
+[Design decisions](design/README.md) · [Try the two outcomes](evaluation.md) · [Security boundaries](../SECURITY.md)
 
 ```mermaid
 flowchart TD

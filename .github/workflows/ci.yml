@@ -27,6 +27,8 @@ jobs:
           filters: |
             core:
               - 'core/**'
+              - 'docs/design/**'
+              - 'scripts/render-docs.py'
               - 'scripts/check-fresh.sh'
               - 'scripts/check-desktop.py'
               - 'apps/desktop/src/api/openapi.json'
@@ -101,6 +103,9 @@ jobs:
           node-version: 22
       - working-directory: apps/desktop
         run: pnpm install --frozen-lockfile && pnpm build
+      - name: Render the bilingual README with the production task panel
+        working-directory: core
+        run: uv run --with playwright==1.61.0 python ../scripts/render-docs.py --output "$RUNNER_TEMP/meli-docs"
       - run: bash scripts/check-fresh.sh
 
   desktop:

@@ -1,0 +1,97 @@
+:root {
+  --paper: #f0f6f4;
+  --card: #fff;
+  --ink: #102539;
+  --muted: #466274;
+  --accent: #006a53;
+  --wash: #d6f3e8;
+  --line: #c5d9d5;
+  --trace: #139978;
+  --amber: #985310;
+  --warm: #ffebc7;
+  --dots: #bdd5cd;
+}
+:root[data-theme="dark"] {
+  --paper: #0d1927;
+  --card: #142739;
+  --ink: #f1f7fa;
+  --muted: #afc5d0;
+  --accent: #76efd0;
+  --wash: #123e3b;
+  --line: #334d5d;
+  --trace: #45d8b0;
+  --amber: #ffd08a;
+  --warm: #48351f;
+  --dots: #284152;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  width: 1200px;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    20px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    "PingFang SC",
+    "Noto Sans CJK SC",
+    sans-serif;
+  position: relative;
+}
+main {
+  padding: 42px 52px 46px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 32px;
+}
+header img {
+  width: 48px;
+}
+h1 {
+  font-size: 34px;
+  line-height: 1.25;
+  letter-spacing: -0.8px;
+}
+h2 {
+  font-size: 24px;
+  letter-spacing: -0.4px;
+}
+p {
+  color: var(--muted);
+}
+code,
+.tag {
+  font:
+    600 17px/1.4 ui-monospace,
+    Menlo,
+    monospace;
+}
+.tag {
+  color: var(--accent);
+  letter-spacing: 1px;
+  margin-left: auto;
+}
+.box {
+  padding: 20px 24px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+}
+.box p {
+  margin-top: 5px;
+}
+.accent {
+  background: var(--wash);
+  color: var(--accent);
+  border-color: var(--trace);
+}
+.warm {
+  background: var(--warm);
+  color: var(--amber);
+}
