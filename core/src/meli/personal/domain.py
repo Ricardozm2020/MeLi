@@ -50,7 +50,18 @@ class Proposal(BaseModel, frozen=True):
         return hashlib.sha256(body.encode()).hexdigest()
 
 
+class Artifact(BaseModel):
+    command: str
+    environment: str
+    version: str
+    exit_code: int
+    output: str
+    elapsed_ms: int
+    outcome: Literal["passed", "failed", "interrupted", "unavailable"]
+
+
 class Run(BaseModel):
+    artifact: Artifact | None = None
     id: str = Field(default_factory=identifier)
     proposal: Proposal
     status: Literal[
@@ -80,6 +91,7 @@ class Commitment(BaseModel):
     state: Literal["active", "paused", "withdrawn", "fulfilled"] = "active"
     waiting: bool = False
     conflict: str = ""
+    snapshot: dict[str, str] = {}
     observations: list[Observation] = []
     evidence: list[Evidence] = []
     runs: list[Run] = []
@@ -113,6 +125,7 @@ class Commitment(BaseModel):
             if self.revision == event.value:
                 return False
             self.revision = event.value
+            self.snapshot = {}
             for run in self.runs:
                 if run.status in ("ready", "pending"):
                     run.status = "expired"
@@ -132,11 +145,14 @@ class Commitment(BaseModel):
         return True
 
     def verified(self) -> Evidence | None:
-        return max(
-            (e for e in self.evidence if e.verified and e.revision == self.revision),
-            key=lambda e: e.at,
-            default=None,
-        )
+        checks = {r.id for r in self.runs if r.proposal.purpose == "verify" and r.artifact}
+        for item in reversed(self.evidence):
+            if item.revision == self.revision:
+                if item.verified:
+                    return item
+                if item.source in checks:
+                    return None
+        return None
 
     def materials(self, audience: Audience) -> dict[str, str]:
         if self.state != "active" and audience != "owner":
@@ -169,6 +185,12 @@ class Commitment(BaseModel):
     def decide(self, run: Run, decision: Decision, omit: tuple[str, ...] = ()) -> None:
         if self.state != "active" or run.status != "pending":
             raise ValueError("no pending decision")
+        if (
+            decision == "partial"
+            and run.proposal.purpose == "verify"
+            and "snapshot" in run.proposal.content
+        ):
+            raise ValueError("verification requires the approved snapshot")
         if decision == "partial":
             allowed = {k: v for k, v in run.proposal.content.items() if k not in omit}
             if not allowed or len(allowed) == len(run.proposal.content):

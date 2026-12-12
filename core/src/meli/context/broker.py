@@ -50,6 +50,20 @@ class ContextBroker:
     def __init__(self, audit: AuditLog | None = None) -> None:
         self.audit = audit or AuditLog()
 
+    @staticmethod
+    def delivery(content: dict[str, str]) -> dict[str, str]:
+        """Only hand off fields explicitly projected by the personal runtime."""
+        allowed = {"objective", "acceptance", "revision", "prior", "result", "snapshot", "command"}
+        if content.keys() - allowed:
+            raise ValueError("unapproved field in delivery")
+        return {key: redact(value)[0] for key, value in content.items()}
+
+    @staticmethod
+    def check_snapshot(files: dict[str, str]) -> None:
+        # Never edit executable bytes under an approved digest.
+        if any(redact(body)[1] for body in files.values()):
+            raise ValueError("Remove sensitive values from the selected files before handoff")
+
     def prepare(
         self,
         task: str,

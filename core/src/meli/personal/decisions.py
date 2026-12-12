@@ -5,6 +5,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from meli.context import ContextBroker
 from meli.personal.domain import Commitment, Desk, Observation
 
 
@@ -59,9 +60,14 @@ def agenda(desk: Desk, now: int, minutes: int) -> list[Recommendation]:
     return result
 
 
+def project(task: Commitment, audience: str) -> dict[str, str]:
+    fields = task.materials(audience)
+    return fields if audience == "owner" else ContextBroker.delivery(fields)
+
+
 def draft(task: Commitment) -> str | None:
     """Use the public projection only. Never copy a private incident note into the draft."""
-    fields = task.materials("public")
+    fields = project(task, "public")
     if task.next_step() != "draft" or "result" not in fields:
         return None
     return f"{fields['objective']} ({fields['revision']}) — {fields['result']}"

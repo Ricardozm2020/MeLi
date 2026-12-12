@@ -158,6 +158,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{key}/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Snapshot */
+        put: operations["snapshot_tasks__key__snapshot_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{key}/state": {
         parameters: {
             query?: never;
@@ -179,6 +196,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Artifact */
+        Artifact: {
+            /** Command */
+            command: string;
+            /** Elapsed Ms */
+            elapsed_ms: number;
+            /** Environment */
+            environment: string;
+            /** Exit Code */
+            exit_code: number;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "passed" | "failed" | "interrupted" | "unavailable";
+            /** Output */
+            output: string;
+            /** Version */
+            version: string;
+        };
         /** Board */
         Board: {
             /** Recommendations */
@@ -250,6 +287,13 @@ export interface components {
              * @default []
              */
             runs: components["schemas"]["Run"][];
+            /**
+             * Snapshot
+             * @default {}
+             */
+            snapshot: {
+                [key: string]: string;
+            };
             /**
              * State
              * @default active
@@ -408,6 +452,7 @@ export interface components {
         };
         /** Run */
         Run: {
+            artifact?: components["schemas"]["Artifact"] | null;
             /** Decision */
             decision?: ("approve" | "partial" | "deny") | null;
             /** Grant */
@@ -751,6 +796,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Commitment"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    snapshot_tasks__key__snapshot_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
             /** @description Validation Error */

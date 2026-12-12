@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from meli.personal.decisions import Recommendation, agenda, draft
+from meli.personal.decisions import Recommendation, agenda, draft, project
 from meli.personal.domain import Audience, Commitment, Decision, Goal, Observation, Run
 from meli.personal.repository import Entry, Repository
 from meli.personal.service import NewTask, Service
@@ -91,8 +91,12 @@ def create_app(root: Path) -> FastAPI:
     def materials(key: str, audience: Audience) -> Preview:
         task = detail(key)
         return Preview(
-            fields=task.materials(audience), draft=draft(task) if audience == "public" else None
+            fields=project(task, audience), draft=draft(task) if audience == "public" else None
         )
+
+    @app.put("/tasks/{key}/snapshot")
+    def snapshot(key: str, files: dict[str, str]) -> str:
+        return app.state.service.attach(key, files)
 
     @app.post("/tasks/{key}/runs")
     def propose(key: str, purpose: Literal["implement", "review", "verify"]) -> Run:

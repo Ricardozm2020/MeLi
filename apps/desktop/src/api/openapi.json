@@ -1,6 +1,55 @@
 {
   "components": {
     "schemas": {
+      "Artifact": {
+        "properties": {
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "integer"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "exit_code": {
+            "title": "Exit Code",
+            "type": "integer"
+          },
+          "outcome": {
+            "enum": [
+              "passed",
+              "failed",
+              "interrupted",
+              "unavailable"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "output": {
+            "title": "Output",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command",
+          "environment",
+          "version",
+          "exit_code",
+          "output",
+          "elapsed_ms",
+          "outcome"
+        ],
+        "title": "Artifact",
+        "type": "object"
+      },
       "Board": {
         "properties": {
           "recommendations": {
@@ -119,6 +168,14 @@
             },
             "title": "Runs",
             "type": "array"
+          },
+          "snapshot": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Snapshot",
+            "type": "object"
           },
           "state": {
             "default": "active",
@@ -476,6 +533,16 @@
       },
       "Run": {
         "properties": {
+          "artifact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artifact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "decision": {
             "anyOf": [
               {
@@ -1031,6 +1098,60 @@
           }
         },
         "summary": "Decide"
+      }
+    },
+    "/tasks/{key}/snapshot": {
+      "put": {
+        "operationId": "snapshot_tasks__key__snapshot_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "title": "Files",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Snapshot Tasks  Key  Snapshot Put",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Snapshot"
       }
     },
     "/tasks/{key}/state": {

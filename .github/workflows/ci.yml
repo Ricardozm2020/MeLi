@@ -78,6 +78,19 @@ jobs:
       - run: uv run pytest
       - run: uv run python -m meli.personal.demo
 
+  isolation:
+    needs: changes
+    if: needs.changes.outputs.core == 'true'
+    runs-on: macos-latest
+    env:
+      UV_PYTHON: "3.12"
+      UV_MANAGED_PYTHON: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - working-directory: core
+        run: uv run --locked pytest tests/test_personal_sandbox.py
+
   desktop:
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
