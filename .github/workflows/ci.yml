@@ -73,7 +73,7 @@ jobs:
         working-directory: core
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: core/uv.lock
@@ -92,7 +92,7 @@ jobs:
       UV_MANAGED_PYTHON: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
       - working-directory: core
         run: uv run --locked pytest tests/test_personal_sandbox.py
       - uses: pnpm/action-setup@v4
@@ -131,7 +131,7 @@ jobs:
           pnpm exec openapi-typescript src/api/openapi.json -o /tmp/schema.d.ts
           diff -u src/api/schema.d.ts /tmp/schema.d.ts || (echo "Run scripts/gen-api.sh and commit the result" && exit 1)
       - run: pnpm build
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
       - name: Verify desktop against a restarted personal core
         working-directory: core
         run: uv run --with playwright==1.61.0 python ../scripts/check-desktop.py
